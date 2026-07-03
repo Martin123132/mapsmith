@@ -141,6 +141,7 @@ const tools: Array<{
 ]
 
 type TemplateId =
+  | 'demo'
   | 'blank'
   | 'flowchart'
   | 'system-map'
@@ -910,6 +911,12 @@ const createReleaseReviewTemplate = (): Board => ({
 
 const boardTemplates: BoardTemplate[] = [
   {
+    id: 'demo',
+    name: 'Mapsmith demo board',
+    description: 'A compact sample board showing native shapes, ports, and export-ready connectors',
+    createBoard: createDemoBoard,
+  },
+  {
     id: 'blank',
     name: 'Blank whiteboard',
     description: 'Empty board with a starter note',
@@ -1338,7 +1345,7 @@ function App() {
   const [canvasSize, setCanvasSize] = useState({ width: 960, height: 620 })
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [boardTitleDraft, setBoardTitleDraft] = useState(initialDraft?.board.name ?? boardName)
-  const [templateId, setTemplateId] = useState<TemplateId>('flowchart')
+  const [templateId, setTemplateId] = useState<TemplateId>('demo')
   const [snapToGrid, setSnapToGrid] = useState(true)
   const [history, setHistory] = useState<Board[]>(() => [boardSnapshot(initialBoard)])
   const [future, setFuture] = useState<Board[]>([])
@@ -1843,9 +1850,10 @@ function App() {
       updateBoard(() => nextBoard, `${template.name} template loaded`)
       setBoardTitleDraft(nextBoard.name)
       setView(initialView)
+      syncSelectionWithBoard(nextBoard)
       setSavedBoardCheckpoint(nextBoard)
     },
-    [confirmBoardReplace, setSavedBoardCheckpoint, updateBoard],
+    [confirmBoardReplace, setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard],
   )
 
   const applyBoardTitle = useCallback(() => {
@@ -2823,7 +2831,7 @@ function App() {
           <section className="template-panel" aria-label="Starter templates">
             <h3>Starter Templates</h3>
             <label>
-              <span>Load a blank board quickly</span>
+              <span>Choose starter board</span>
               <select
                 aria-label="Template board"
                 value={templateId}

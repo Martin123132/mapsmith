@@ -30,7 +30,7 @@ Mapsmith currently includes:
 - Inline board title editing (keeps exported names aligned to the active board)
 - Routed connector paths with port editing, visible attachment hints, and optional labels
 - Local draft auto-save with one-click recovery and clear controls
-- Starter templates for blank, flowchart, system map, process map, SaaS replacement map, and release review boards
+- Starter templates for the Mapsmith demo board, blank, flowchart, system map, process map, SaaS replacement map, and release review boards
 - In-app licence and commercial-contact panel matching the repository licence posture
 - Responsive editor layout for desktop and small screens
 
