@@ -3149,7 +3149,7 @@ function App() {
           <div className="canvas-hint">
             {tool === 'connector'
               ? `${tool[0].toUpperCase()}${tool.slice(1)} mode`
-              : `${tool[0].toUpperCase()}${tool.slice(1)} mode${selectionLabel ? ` • ${selectionLabel}` : ''}`}
+              : `${tool[0].toUpperCase()}${tool.slice(1)} mode${selectionLabel ? ` - ${selectionLabel}` : ''}`}
             {connectorModeStatus ? <span className="connector-mode-chip">{connectorModeStatus}</span> : null}
           </div>
           {showShortcuts ? (
@@ -3278,10 +3278,10 @@ function App() {
           ) : null}
         </section>
 
-        <aside className="side-panel right-panel" aria-label="Build track">
+        <aside className="side-panel right-panel" aria-label="Delivery track">
           <div className="panel-heading">
             <PanelRightClose size={18} />
-            <h2>Build Track</h2>
+            <h2>Delivery Track</h2>
           </div>
           <ol className="track-list">
             <li data-state="done">
@@ -3292,13 +3292,13 @@ function App() {
               <span>02</span>
               <strong>Local save/open</strong>
             </li>
-            <li data-state="active">
+            <li data-state="done">
               <span>03</span>
               <strong>PNG/SVG export</strong>
             </li>
-            <li>
+            <li data-state="active">
               <span>04</span>
-              <strong>Self-host rooms</strong>
+              <strong>Release readiness evidence</strong>
             </li>
           </ol>
           <section className="file-shortcuts" aria-label="File shortcuts">
@@ -3368,12 +3368,12 @@ function App() {
                 <dd>{board.name || 'Mapsmith board'}</dd>
               </div>
               <div>
-                <dt>Maps file</dt>
+                <dt>Board file</dt>
                 <dd>
                   <span>{previewExportNames.mapsmith}</span>
                   <button
                     type="button"
-                    onClick={() => copyExportName('Maps file', previewExportNames.mapsmith)}
+                    onClick={() => copyExportName('Board file', previewExportNames.mapsmith)}
                   >
                     Copy
                   </button>
