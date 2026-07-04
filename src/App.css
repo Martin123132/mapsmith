@@ -573,6 +573,11 @@
   stroke-width: 2;
 }
 
+.connector-preview-end-target {
+  fill: #0ea5a4;
+  stroke: #0f766e;
+}
+
 .diagram-node {
   cursor: move;
 }
@@ -610,6 +615,12 @@
   stroke-width: 3;
 }
 
+.target-halo {
+  fill: none;
+  stroke: rgba(14, 165, 164, 0.45);
+  stroke-width: 2.5;
+}
+
 .connector-target-port {
   fill: #ffffff;
   stroke: #26547c;
@@ -622,6 +633,12 @@
 .connector-target-port.source {
   fill: #fff0ea;
   stroke: #ff6b35;
+  stroke-width: 2.5;
+}
+
+.connector-target-port.target {
+  fill: #dff7f4;
+  stroke: #0ea5a4;
   stroke-width: 2.5;
 }
 

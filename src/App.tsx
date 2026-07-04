@@ -1121,6 +1121,34 @@ const oppositePort = (port: PortName): PortName => {
   return 'east'
 }
 
+const isPointInNode = (node: DiagramNode, point: Point) => {
+  return (
+    point.x >= node.x &&
+    point.x <= node.x + node.width &&
+    point.y >= node.y &&
+    point.y <= node.y + node.height
+  )
+}
+
+const findConnectorTargetNode = (
+  nodes: DiagramNode[],
+  point: Point,
+  sourceNodeId: string | null,
+): DiagramNode | null => {
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const node = nodes[index]
+    if (node.id === sourceNodeId) {
+      continue
+    }
+
+    if (isPointInNode(node, point)) {
+      return node
+    }
+  }
+
+  return null
+}
+
 const assignPorts = (connector: Connector, nodeMap: Map<string, DiagramNode>): Connector => {
   if (connector.fromPort && connector.toPort) {
     return connector
@@ -1342,6 +1370,7 @@ function App() {
   const [selectedId, setSelectedId] = useState<string>(initialDraft?.board.nodes[0]?.id ?? 'local-first')
   const [selectedConnectorId, setSelectedConnectorId] = useState<string>('')
   const [connectorStartId, setConnectorStartId] = useState<string | null>(null)
+  const [connectorTargetId, setConnectorTargetId] = useState<string | null>(null)
   const [connectorPreviewPoint, setConnectorPreviewPoint] = useState<Point | null>(null)
   const [dragState, setDragState] = useState<DragState | null>(null)
   const [status, setStatus] = useState('Ready')
@@ -1438,14 +1467,23 @@ function App() {
     () => new Map(board.nodes.map((node) => [node.id, node])),
     [board.nodes],
   )
+  const connectorTargetNode = connectorTargetId ? nodeMap.get(connectorTargetId) : null
   const connectorModeStatus = useMemo(() => {
     if (tool !== 'connector') {
       return ''
     }
 
     const startNode = connectorStartId ? nodeMap.get(connectorStartId) : null
-    return startNode ? `Target from ${startNode.text}` : 'Pick source node'
-  }, [connectorStartId, nodeMap, tool])
+    if (!startNode) {
+      return 'Pick source node'
+    }
+
+    if (connectorTargetNode) {
+      return `Target ${connectorTargetNode.text}`
+    }
+
+    return `Target from ${startNode.text}`
+  }, [connectorTargetNode, connectorStartId, nodeMap, tool])
   const connectorPreview = useMemo(() => {
     if (tool !== 'connector' || !connectorStartId || !connectorPreviewPoint) {
       return null
@@ -1457,14 +1495,17 @@ function App() {
     }
 
     const fromPort = choosePortTowardPoint(from, connectorPreviewPoint)
+    const targetNode = connectorTargetId ? nodeMap.get(connectorTargetId) : null
+    const toPort = targetNode ? choosePortTowardPoint(targetNode, centerOf(from)) : oppositePort(fromPort)
 
     return {
-      end: connectorPreviewPoint,
+      end: targetNode ? getPortPoint(targetNode, toPort) : connectorPreviewPoint,
       fromPort,
       start: getPortPoint(from, fromPort),
-      toPort: oppositePort(fromPort),
+      toPort,
+      isTargetingNode: Boolean(targetNode),
     }
-  }, [connectorPreviewPoint, connectorStartId, nodeMap, tool])
+  }, [connectorPreviewPoint, connectorStartId, connectorTargetId, nodeMap, tool])
   const selectedConnectorEndpoints = useMemo(() => {
     if (!selectedConnector) {
       return null
@@ -1650,6 +1691,8 @@ function App() {
         : '',
     )
     setConnectorStartId(null)
+    setConnectorTargetId(null)
+    setConnectorPreviewPoint(null)
   }, [])
 
   const pushBoardHistory = useCallback(
@@ -1775,6 +1818,8 @@ function App() {
         setSelectedConnectorId(next.id)
       }
       setConnectorStartId(null)
+      setConnectorTargetId(null)
+      setConnectorPreviewPoint(null)
       reportSelection(next, nextIndex)
     },
     [reportSelection, selectableItems, selectedConnectorId, selectedId],
@@ -1904,6 +1949,8 @@ function App() {
       }
       setSelectedConnectorId('')
       setConnectorStartId(null)
+      setConnectorTargetId(null)
+      setConnectorPreviewPoint(null)
     },
     [selectedId, updateBoard],
   )
@@ -2128,6 +2175,8 @@ function App() {
       setSelectedId('')
       setSelectedConnectorId('')
       setConnectorStartId(null)
+      setConnectorTargetId(null)
+      setConnectorPreviewPoint(null)
     },
     [screenToWorld, setActiveDragState, snapToGrid, tool, updateBoard, view],
   )
@@ -2140,6 +2189,7 @@ function App() {
       if (tool === 'connector') {
         if (!connectorStartId) {
           setConnectorStartId(node.id)
+          setConnectorTargetId(null)
           setConnectorPreviewPoint(centerOf(node))
           setSelectedId(node.id)
           setSelectedConnectorId('')
@@ -2164,10 +2214,13 @@ function App() {
           setSelectedId(node.id)
           setSelectedConnectorId('')
           setConnectorStartId(null)
+          setConnectorTargetId(null)
           setConnectorPreviewPoint(null)
           setTool('select')
           return
         }
+
+        setStatus('Pick a different target node')
 
         return
       }
@@ -2175,6 +2228,8 @@ function App() {
       setSelectedId(node.id)
       setSelectedConnectorId('')
       setConnectorStartId(null)
+      setConnectorTargetId(null)
+      setConnectorPreviewPoint(null)
       reportSelection(
         { kind: 'node', id: node.id },
         selectableItems.findIndex((item) => item.kind === 'node' && item.id === node.id),
@@ -2208,6 +2263,8 @@ function App() {
       setSelectedId(node.id)
       setSelectedConnectorId('')
       setConnectorStartId(null)
+      setConnectorTargetId(null)
+      setConnectorPreviewPoint(null)
       canvasRef.current?.focus()
       hasDraggedRef.current = false
       dragStartBoardRef.current = boardSnapshot(boardRef.current)
@@ -2229,6 +2286,8 @@ function App() {
       setSelectedId('')
       setSelectedConnectorId(connector.id)
       setConnectorStartId(null)
+      setConnectorTargetId(null)
+      setConnectorPreviewPoint(null)
       setTool('select')
       reportSelection(
         { kind: 'connector', id: connector.id },
@@ -2246,7 +2305,16 @@ function App() {
 
       if (!activeDragState) {
         if (tool === 'connector' && connectorStartId) {
-          setConnectorPreviewPoint(screenToWorld(event.clientX, event.clientY))
+          const worldPoint = screenToWorld(event.clientX, event.clientY)
+          setConnectorPreviewPoint(worldPoint)
+          setConnectorTargetId(
+            (findConnectorTargetNode(board.nodes, worldPoint, connectorStartId) || null)?.id ?? null,
+          )
+          return
+        }
+
+        if (tool !== 'connector') {
+          setConnectorTargetId(null)
         }
         return
       }
@@ -2318,7 +2386,7 @@ function App() {
       setLastChanged(nowLabel())
       setStatus(isSnapEnabled ? 'Moving node on grid' : 'Moving node')
     },
-    [connectorStartId, screenToWorld, syncUnsavedState, tool],
+    [board.nodes, connectorStartId, screenToWorld, syncUnsavedState, tool],
   )
 
   const handlePointerUp = useCallback(() => {
@@ -2573,6 +2641,8 @@ function App() {
         setSelectedId('')
         setSelectedConnectorId('')
         setConnectorStartId(null)
+        setConnectorTargetId(null)
+        setConnectorPreviewPoint(null)
         setStatus('Selection cleared')
         return
       }
@@ -3090,6 +3160,7 @@ function App() {
                 onClick={() => {
                   setTool(nextTool)
                   setConnectorStartId(null)
+                  setConnectorTargetId(null)
                   setConnectorPreviewPoint(null)
                 }}
               >
@@ -3230,7 +3301,7 @@ function App() {
                   markerEnd="url(#arrowhead)"
                 />
                 <circle
-                  className="connector-preview-end"
+                  className={`connector-preview-end ${connectorPreview.isTargetingNode ? 'connector-preview-end-target' : ''}`}
                   cx={connectorPreview.end.x}
                   cy={connectorPreview.end.y}
                   r="5"
@@ -3243,6 +3314,7 @@ function App() {
                 <DiagramNodeView
                   key={node.id}
                   isConnectorStart={connectorStartId === node.id}
+                  isConnectorTarget={connectorTargetId === node.id}
                   isSelected={selectedId === node.id}
                   node={node}
                   showConnectorPorts={tool === 'connector'}
@@ -3627,6 +3699,7 @@ function App() {
 
 function DiagramNodeView({
   isConnectorStart,
+  isConnectorTarget,
   isSelected,
   node,
   showConnectorPorts,
@@ -3635,6 +3708,7 @@ function DiagramNodeView({
   onSelect,
 }: {
   isConnectorStart: boolean
+  isConnectorTarget: boolean
   isSelected: boolean
   node: DiagramNode
   showConnectorPorts: boolean
@@ -3652,7 +3726,7 @@ function DiagramNodeView({
 
   return (
     <g
-      className={`diagram-node ${node.kind}`}
+      className={`diagram-node ${node.kind} ${isConnectorTarget ? 'connector-target' : ''}`}
       data-selected={isSelected}
       onDoubleClick={() => onSelect(node.id)}
       onPointerDown={(event) => onPointerDown(event, node)}
@@ -3675,6 +3749,16 @@ function DiagramNodeView({
           width={node.width + 24}
           x={node.x - 12}
           y={node.y - 12}
+        />
+      ) : null}
+      {isConnectorTarget ? (
+        <rect
+          className="target-halo"
+          height={node.height + 20}
+          rx="10"
+          width={node.width + 20}
+          x={node.x - 10}
+          y={node.y - 10}
         />
       ) : null}
 
@@ -3740,7 +3824,7 @@ function DiagramNodeView({
             return (
               <circle
                 key={`${node.id}-connector-port-${port}`}
-                className={`connector-target-port ${isConnectorStart ? 'source' : ''}`}
+                className={`connector-target-port ${isConnectorStart ? 'source' : ''} ${isConnectorTarget ? 'target' : ''}`}
                 cx={point.x}
                 cy={point.y}
                 data-connector-port={port}
