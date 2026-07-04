@@ -145,3 +145,39 @@ ${checks
 
 writeFileSync(evidencePath, `${evidence}\n`, 'utf8')
 process.stdout.write(evidence)
+
+const formatSummary = () => {
+  const totalChecks = checks.length
+  const passCount = checks.filter((check) => check.passed).length
+
+  const renderedChecks = checks
+    .map(
+      (check) =>
+        `- [${check.passed ? 'x' : ' '}] ${check.command}: ${check.passed ? 'pass' : 'fail'}`,
+    )
+    .join('\n')
+
+  const unchecked = checks.find((check) => !check.passed) ? `${totalChecks - passCount}/${totalChecks}` : 'all'
+
+  return `# Release Dry-Run Evidence
+
+## Summary
+
+- Date: ${date}
+- Commit: ${readShortCommit()}
+- CI URL: ${ciUrl}
+- Private package flag: ${privateFlag ? 'verified' : 'needs review'}
+- Check result: ${allPassed ? 'pass' : 'partial'}
+
+## Required Command Checks
+
+${renderedChecks}
+
+${allPassed ? '' : `- [ ] Failing checks require follow-up before release dryness can be marked ready.`}
+${unchecked === 'all' ? '' : `- [ ] ${unchecked} checks failed.`}
+`
+}
+
+if (process.env.GITHUB_STEP_SUMMARY) {
+  writeFileSync(process.env.GITHUB_STEP_SUMMARY, formatSummary(), 'utf8')
+}

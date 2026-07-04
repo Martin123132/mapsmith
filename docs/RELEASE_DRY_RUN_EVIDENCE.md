@@ -10,6 +10,7 @@ npm run release:dry-run:evidence
 
 Generated evidence is written to `docs/RELEASE_DRY_RUN_EVIDENCE.generated.md`.
 CI also uploads this file as the `release-dry-run-evidence` artifact.
+In GitHub Actions runs, a concise result is additionally posted to the workflow summary via `GITHUB_STEP_SUMMARY`.
 
 ## Dry-Run Scope
 
