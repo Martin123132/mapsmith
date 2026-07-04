@@ -23,3 +23,9 @@ Commercial license requests should include:
 - any requested changes to attribution, warranty, support, or redistribution terms.
 
 No commercial license is granted unless agreed in writing by TWO HANDS NETWORK LTD.
+
+## Contact us
+
+For collaboration, information on existing products, or other enquiries, please contact (via Email):
+
+Glyn : glyn@twohandsnetwork.co.uk
