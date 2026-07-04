@@ -61,6 +61,10 @@ if (!packageData.scripts?.check?.includes('npm run verify:snap-grid')) {
   failures.push('package.json check script must include verify:snap-grid')
 }
 
+if (!packageData.scripts?.check?.includes('npm run verify:release-evidence')) {
+  failures.push('package.json check script must include verify:release-evidence')
+}
+
 if (!packageData.scripts?.check?.includes('npm run verify:export-names')) {
   failures.push('package.json check script must include verify:export-names')
 }
