@@ -114,6 +114,10 @@ type DownloadQaRecord = {
   size: number
   type: string
 }
+type DownloadHistoryRecord = DownloadQaRecord & {
+  action: 'Board' | 'PNG' | 'SVG'
+  time: string
+}
 
 type ResizeHandle = 'nw' | 'ne' | 'se' | 'sw'
 
@@ -1383,6 +1387,7 @@ function App() {
   }))
   const lastSavedBoardRef = useRef<Board>(boardSnapshot(initialBoard))
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const [recentDownloads, setRecentDownloads] = useState<DownloadHistoryRecord[]>([])
   const autosaveInitializedRef = useRef(false)
   const autosaveTimerRef = useRef<number | null>(null)
 
@@ -1683,6 +1688,17 @@ function App() {
     setConnectorStartId(null)
     setConnectorTargetId(null)
     setConnectorPreviewPoint(null)
+  }, [])
+
+  const recordDownload = useCallback((record: Omit<DownloadHistoryRecord, 'time'>) => {
+    const next = { ...record, time: nowLabel() }
+    setRecentDownloads((current) => {
+      if (current[0]?.filename === next.filename && current[0]?.action === next.action) {
+        return current
+      }
+
+      return [{ ...next }, ...current].slice(0, 5)
+    })
   }, [])
 
   const pushBoardHistory = useCallback(
@@ -2416,13 +2432,25 @@ function App() {
     const sequence = nextExportSequence(exportSequenceStateRef.current, buildExportSequenceKey(board.name, seed))
     const nextNames = buildExportNames(board.name, seed, sequence)
     const normalized = normalizeBoard(board)
+    const boardBlob = new Blob([serializeBoardFile(normalized)], { type: 'application/json' })
+
     downloadBlob(
-      new Blob([serializeBoardFile(normalized)], { type: 'application/json' }),
+      boardBlob,
       nextNames.mapsmith,
     )
+    recordDownload({
+      action: 'Board',
+      filename: nextNames.mapsmith,
+      size: boardBlob.size,
+      type: 'application/json',
+    })
     setSavedBoardCheckpoint(normalized)
-    setStatus(`Board file prepared: ${nextNames.mapsmith}`)
-  }, [board, setSavedBoardCheckpoint])
+    setStatus(
+      sequence > 1
+        ? `Board file prepared: ${nextNames.mapsmith} (collision-safe sequence ${sequence})`
+        : `Board file prepared: ${nextNames.mapsmith}`,
+    )
+  }, [board, recordDownload, setSavedBoardCheckpoint])
 
   const openBoard = useCallback(() => {
     if (!confirmBoardReplace('open a new board')) {
@@ -2521,8 +2549,18 @@ function App() {
     }
 
     downloadBlob(blob, nextNames.png)
-    setStatus(`PNG export prepared: ${nextNames.png}`)
-  }, [board])
+    recordDownload({
+      action: 'PNG',
+      filename: nextNames.png,
+      size: blob.size,
+      type: 'image/png',
+    })
+    setStatus(
+      sequence > 1
+        ? `PNG export prepared: ${nextNames.png} (collision-safe sequence ${sequence})`
+        : `PNG export prepared: ${nextNames.png}`,
+    )
+  }, [board, recordDownload])
 
   const exportSvg = useCallback(() => {
     const seed = buildExportTimeStem()
@@ -2534,12 +2572,24 @@ function App() {
       return
     }
 
+    const svgPayload = new Blob([createSvgExport(board)], { type: 'image/svg+xml;charset=utf-8' })
+
     downloadBlob(
-      new Blob([createSvgExport(board)], { type: 'image/svg+xml;charset=utf-8' }),
+      svgPayload,
       nextNames.svg,
     )
-    setStatus(`SVG export prepared: ${nextNames.svg}`)
-  }, [board])
+    recordDownload({
+      action: 'SVG',
+      filename: nextNames.svg,
+      size: svgPayload.size,
+      type: 'image/svg+xml;charset=utf-8',
+    })
+    setStatus(
+      sequence > 1
+        ? `SVG export prepared: ${nextNames.svg} (collision-safe sequence ${sequence})`
+        : `SVG export prepared: ${nextNames.svg}`,
+    )
+  }, [board, recordDownload])
 
   const handleCanvasKeyDown = useCallback(
     (event: ReactKeyboardEvent<SVGSVGElement>) => {
@@ -3626,7 +3676,7 @@ function App() {
               <div>
                 <dt>SVG file</dt>
                 <dd>
-                  <span>{previewExportNames.svg}</span>
+                <span>{previewExportNames.svg}</span>
                   <button
                     type="button"
                     onClick={() => copyExportName('SVG file', previewExportNames.svg)}
@@ -3636,6 +3686,24 @@ function App() {
                 </dd>
               </div>
             </dl>
+          </section>
+          <section className="download-history" aria-label="Recent downloads">
+            <h3>Recent downloads</h3>
+            {recentDownloads.length === 0 ? (
+              <p className="download-empty">No downloads yet in this session.</p>
+            ) : (
+              <ol className="download-list">
+                {recentDownloads.map((entry) => (
+                  <li key={`${entry.time}-${entry.filename}`}>
+                    <div className="download-list-item">
+                      <span>{entry.action}</span>
+                      <span>{entry.time}</span>
+                    </div>
+                    <strong title={entry.filename}>{entry.filename}</strong>
+                  </li>
+                ))}
+              </ol>
+            )}
           </section>
           <section className="licence-panel" aria-label="Licence and contact">
             <div className="licence-panel-heading">
