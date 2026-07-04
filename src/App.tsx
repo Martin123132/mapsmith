@@ -2893,10 +2893,12 @@ function App() {
                       <button
                         key={`from-${port}`}
                         aria-pressed={selectedConnectorEndpoints.connector.fromPort === port}
+                        aria-label={`Set source port ${portLabels[port]}`}
+                        title={`Set source port ${portLabels[port]}`}
                         type="button"
                         onClick={() => updateSelectedConnectorPort('fromPort', port)}
                       >
-                        {portLabels[port][0]}
+                        {portLabels[port]}
                       </button>
                     ))}
                   </div>
@@ -2950,10 +2952,12 @@ function App() {
                       <button
                         key={`to-${port}`}
                         aria-pressed={selectedConnectorEndpoints.connector.toPort === port}
+                        aria-label={`Set target port ${portLabels[port]}`}
+                        title={`Set target port ${portLabels[port]}`}
                         type="button"
                         onClick={() => updateSelectedConnectorPort('toPort', port)}
                       >
-                        {portLabels[port][0]}
+                        {portLabels[port]}
                       </button>
                     ))}
                   </div>
