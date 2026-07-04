@@ -74,6 +74,28 @@ const invalidSamples: Array<{ input: string; expects: string }> = [
     }),
     expects: 'Board payload is not a valid Mapsmith board',
   },
+  {
+    input: JSON.stringify({
+      type: 'canvasforge-board',
+      version: 1,
+      board: {
+        ...boardFromWrapped,
+        nodes: [{ ...boardFromWrapped.nodes[0], id: '   ' }, ...boardFromWrapped.nodes.slice(1)],
+      },
+    }),
+    expects: 'Board payload is not a valid Mapsmith board',
+  },
+  {
+    input: JSON.stringify({
+      type: 'canvasforge-board',
+      version: 1,
+      board: {
+        ...boardFromWrapped,
+        connectors: [{ ...boardFromWrapped.connectors[0], from: '   ' }],
+      },
+    }),
+    expects: 'Board payload is not a valid Mapsmith board',
+  },
 ]
 
 for (const { input, expects } of invalidSamples) {

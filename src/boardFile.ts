@@ -58,6 +58,9 @@ const isFiniteNumber = (value: unknown): value is number =>
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0
+
 const isShapeKind = (value: unknown): value is ShapeKind =>
   isString(value) && shapeKinds.includes(value as ShapeKind)
 
@@ -127,7 +130,7 @@ const isNode = (value: unknown): value is DiagramNode => {
   }
 
   return (
-    isString(value.id) &&
+    isNonEmptyString(value.id) &&
     isShapeKind(value.kind) &&
     isFiniteNumber(value.x) &&
     isFiniteNumber(value.y) &&
@@ -158,9 +161,9 @@ const isConnector = (value: unknown): value is Connector => {
   const showLabelValid = value.showLabel === undefined || typeof value.showLabel === 'boolean'
 
   return (
-    isString(value.id) &&
-    isString(value.from) &&
-    isString(value.to) &&
+    isNonEmptyString(value.id) &&
+    isNonEmptyString(value.from) &&
+    isNonEmptyString(value.to) &&
     isString(value.stroke) &&
     fromPortValid &&
     toPortValid &&
