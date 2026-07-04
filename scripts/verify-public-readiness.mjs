@@ -108,6 +108,8 @@ requireIncludes('COMMERCIAL-LICENSE.md', files.commercialLicense, [
   'PolyForm Noncommercial License 1.0.0',
   'TWO HANDS NETWORK LTD',
   'Contact the COO',
+  'Contact us',
+  'Glyn : glyn@twohandsnetwork.co.uk',
   'commercial AI system',
   'No commercial license is granted unless agreed in writing',
 ])
