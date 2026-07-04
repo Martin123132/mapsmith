@@ -1,29 +1,23 @@
 # Release Dry-Run Evidence
 
-Use this template to record a future first-release dry run. This file is a checklist template only; filling it out does not create a release, upload assets, tag a commit, or publish a package.
+Use this document to record a future first-release dry run. filling it out does not create a release, upload assets, tag a commit, or publish a package.
 
-Generate a prefilled copy with:
+Generate and overwrite a checked evidence copy with:
 
 ```bash
 npm run release:dry-run:evidence
 ```
 
-For clean redirection:
-
-```bash
-npm --silent run release:dry-run:evidence > release-dry-run-evidence.md
-```
+Generated evidence is written to `docs/RELEASE_DRY_RUN_EVIDENCE.generated.md`.
 
 ## Dry-Run Scope
 
 - Date:
 - Commit:
 - Reviewer:
-- GitHub CI URL:
+- GitHub CI URL: <paste GitHub Actions run URL>
 
 ## Required Commands
-
-Record the result and any public-safe notes.
 
 - [ ] `npm run verify:examples`
   - Result:

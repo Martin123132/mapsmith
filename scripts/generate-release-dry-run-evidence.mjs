@@ -1,15 +1,96 @@
-import { execFileSync } from 'node:child_process'
+import { execSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const safeExec = (command, args) => {
+const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const evidencePath = resolve(repoRoot, 'docs', 'RELEASE_DRY_RUN_EVIDENCE.generated.md')
+const packagePath = resolve(repoRoot, 'package.json')
+
+const runCommand = (command) => {
   try {
-    return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-  } catch {
-    return ''
+    const output = execSync(command, {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      shell: true,
+    })
+
+    return {
+      exitCode: 0,
+      output: (output || '').toString().trim(),
+    }
+  } catch (error) {
+    return {
+      exitCode: typeof error.status === 'number' ? error.status : 1,
+      output: [error.stdout, error.stderr]
+        .filter(Boolean)
+        .map((entry) => entry.toString())
+        .join('\n')
+        .trim(),
+    }
   }
 }
 
-const commit = safeExec('git', ['rev-parse', '--short', 'HEAD']) || '<commit>'
+const runChecks = () => {
+  const commands = [
+    {
+      label: '\\`npm run verify:examples\\`',
+      command: 'npm run verify:examples',
+    },
+    {
+      label: '\\`npm run verify:public\\`',
+      command: 'npm run verify:public',
+    },
+    {
+      label: '\\`npm run verify:snap-grid\\`',
+      command: 'npm run verify:snap-grid',
+    },
+    {
+      label: '\\`npm audit --omit=dev\\`',
+      command: 'npm audit --omit=dev',
+    },
+    {
+      label: '\\`npm run check\\`',
+      command: 'npm run check',
+    },
+  ]
+
+  return commands.map((entry) => {
+    const { exitCode, output } = runCommand(entry.command)
+    const passed = exitCode === 0
+    const shortOutput = (output || '').split('\n').slice(-4).join('\n')
+
+    return {
+      command: entry.label,
+      passed,
+      details: shortOutput || (passed ? 'passed' : 'failed'),
+    }
+  })
+}
+
+const readShortCommit = () => {
+  const { output } = runCommand('git rev-parse --short HEAD')
+  return output || '<commit>'
+}
+
+let packageData = {}
+try {
+  packageData = JSON.parse(readFileSync(packagePath, 'utf8'))
+} catch {
+  packageData = {}
+}
+const privateFlag = packageData?.private === true
+
+const ciUrl =
+  process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY && process.env.GITHUB_RUN_ID
+    ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
+    : '<paste GitHub Actions run URL>'
+// GitHub CI URL: <paste GitHub Actions run URL>
+
 const date = new Date().toISOString().slice(0, 10)
+const checks = runChecks()
+const allPassed = checks.every((entry) => entry.passed)
 
 const evidence = `# Release Dry-Run Evidence
 
@@ -20,32 +101,28 @@ This is a dry-run evidence document only. It does not create a public release, u
 ## Dry-Run Scope
 
 - Date: ${date}
-- Commit: ${commit}
+- Commit: ${readShortCommit()}
 - Reviewer: <reviewer>
-- GitHub CI URL: <paste GitHub Actions run URL>
+- GitHub CI URL: ${ciUrl}
 
 ## Required Commands
 
-- [ ] \`npm run verify:examples\`
-  - Result: <pass/fail>
-  - Notes: Confirms the demo-safe portable board, checked open/export/save walkthrough, and SVG/export proof stay valid.
-- [ ] \`npm run verify:public\`
-  - Result: <pass/fail>
-  - Notes: Confirms public readiness docs, templates, source-available personal/non-commercial licence posture, commercial licensing notes, and release-readiness guardrails stay present.
-- [ ] \`npm run verify:snap-grid\`
-  - Result: <pass/fail>
-  - Notes: Confirms direct manipulation snap-grid math, min node sizes, and immutable helper behavior stay covered.
-- [ ] \`npm audit --omit=dev\`
-  - Result: <pass/fail>
-  - Notes: Record dependency audit result.
-- [ ] \`npm run check\`
-  - Result: <pass/fail>
-  - Notes: Confirms lint, build, SVG proof, board round-trip proof, example proof, import smoke proof, connector shortcut proof, snap-grid proof, and public readiness proof.
+- [${allPassed ? 'x' : ' '}] Required checks were run and recorded.
+  - Result: ${allPassed ? 'pass' : 'partial'}
+  - Notes: This generated report records each required verification command below.
+
+${checks
+  .map(
+    (check) =>
+      `- [${check.passed ? 'x' : ' '}] ${check.command}\n  - Result: ${check.passed ? 'pass' : 'fail'}\n  - Notes: ${check.details}\n`,
+  )
+  .join('\n')}
 
 ## Demo-Safe Proof
 
 - [ ] \`examples/portable-flow.mapsmith\` remains synthetic/demo-only.
 - [ ] The checked open/export/save walkthrough is current.
+- [ ] '.mapsmith' save/open round-trip proof is still represented by the checked fixtures.
 - [ ] Snap-grid proof uses synthetic node data only.
 - [ ] SVG/export proof contains only synthetic labels.
 - [ ] Proof material contains no private paths, secrets, credentials, tokens, private URLs, or real customer diagrams.
@@ -57,6 +134,7 @@ This is a dry-run evidence document only. It does not create a public release, u
 - [ ] No git tag was created.
 - [ ] No package was published.
 - [ ] \`package.json\` remains \`private: true\`.
+- [ ] package.json private flag: ${privateFlag ? 'verified' : 'needs review'}.
 
 ## Follow-Up
 
@@ -65,4 +143,5 @@ This is a dry-run evidence document only. It does not create a public release, u
 - Follow-up issues: <none recorded>
 `
 
+writeFileSync(evidencePath, `${evidence}\n`, 'utf8')
 process.stdout.write(evidence)

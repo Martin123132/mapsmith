@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+docs/RELEASE_DRY_RUN_EVIDENCE.generated.md
 
 # Editor directories and files
 .vscode/*
