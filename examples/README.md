@@ -8,6 +8,7 @@ This folder contains small, synthetic `.mapsmith` boards that are safe to use in
 2. In the app toolbar, choose **Open**.
 3. Select `examples/portable-flow.mapsmith`.
 4. Use **SVG** or **Save** to confirm the sample exports and round-trips as a portable board.
+5. Try `+`, `-`, and `Ctrl/Cmd + 0` on the canvas to confirm zoom controls.
 
 The sample is intentionally tiny and synthetic, so it is safe to attach to public bug reports or use in release dry runs.
 

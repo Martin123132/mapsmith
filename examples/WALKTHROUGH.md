@@ -35,7 +35,15 @@ npm run verify:examples
 
 The verifier parses the sample board, checks canonical JSON formatting, re-renders it through the SVG exporter, verifies the expected demo labels, and rejects obvious path or secret-like content.
 
-## 5. Run the Import Smoke Proof
+## 5. Keyboard Zoom Polish (Optional)
+
+1. Open `mapsmith` in the browser.
+2. Press `+` and `-` while focused on the canvas to zoom in and out.
+3. Press `Ctrl/Cmd + 0` to reset zoom.
+
+Expected result: zoom stays within safe bounds and the status line updates as expected.
+
+## 6. Run the Import Smoke Proof
 
 Run:
 
