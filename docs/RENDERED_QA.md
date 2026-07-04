@@ -29,6 +29,7 @@ app loads -> first meaningful editor screen renders -> primary visible controls 
 9. Confirm pointer zoom controls respond:
    - click `+` and `-` and verify the zoom percentage pill updates,
    - click `100%` and confirm zoom returns to default.
+10. Open `open board` with a known sample containing duplicates/dangling references (or any malformed board), then confirm the `Import diagnostics` panel reports detected issues clearly.
 
 ## Mobile Smoke
 
@@ -66,3 +67,4 @@ The latest rendered QA pass checked:
 - non-writing `?qa-downloads` save/SVG/PNG metadata capture,
 - visible zoom controls on canvas (plus/minus and 100% reset),
 - mobile `390 x 760` collapsed layout with no horizontal overflow.
+- Import diagnostics visibility when opening a file that needs cleanup, confirming the panel remains readable.

@@ -222,7 +222,8 @@
 .autosave-panel,
 .template-panel,
 .snap-panel,
-.import-help {
+.import-help,
+.import-diagnostics {
   display: grid;
   gap: 8px;
   margin-top: 12px;
@@ -234,7 +235,8 @@
 
 .template-panel h3,
 .autosave-panel h3,
-.import-help h3 {
+.import-help h3,
+.import-diagnostics h3 {
   margin: 0 0 2px;
   color: #182230;
   font-size: 13px;
@@ -263,6 +265,23 @@
   border-radius: 6px;
   padding: 0 4px;
   background: #f8fafc;
+}
+
+.import-diagnostics p {
+  margin: 0;
+  color: #475467;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.import-diagnostics ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  color: #334155;
+  font-size: 11px;
+  line-height: 1.3;
+  display: grid;
+  gap: 4px;
 }
 
 .snap-toggle {

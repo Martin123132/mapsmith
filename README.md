@@ -24,6 +24,7 @@ Mapsmith currently includes:
 - Named connector ports for north, east, south, and west attachment points
 - Shortcut help overlay for selection, nudge, resize, ports, save, open, and export
 - Local `.mapsmith` save/open flow with legacy `.canvasforge` import support
+- Import diagnostics now surface cleanup for malformed imports (for example duplicate ids and dangling connectors)
 - Deterministic board JSON round-trip verification
 - Deterministic snap-grid proof for editor alignment behavior
 - PNG and SVG export with board-aware, timestamped filenames

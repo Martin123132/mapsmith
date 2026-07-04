@@ -6,6 +6,7 @@ Mapsmith is a local-first React/Vite diagram editor. The app is source-available
 
 - `src/App.tsx`: editor state, toolbar commands, canvas interactions, autosave, import/open, save, PNG/SVG export, and keyboard shortcuts.
 - `src/boardFile.ts`: board schema, board-file serialization, legacy raw-board import support, and validation guards.
+- `sanitizeBoardForImport` in `src/boardFile.ts` applies safe normalization for malformed incoming boards by removing duplicate ids and dangling connectors before render.
 - `src/connectorRouting.ts`: shared orthogonal connector routing and label-point helpers used by the editor and SVG export.
 - `src/svgExport.ts`: deterministic SVG export renderer used by browser export and verification scripts.
 - `src/connectorLabelShortcuts.ts`: pure helpers for connector label visibility and keyboard nudging.
@@ -31,6 +32,12 @@ Saved `.mapsmith` files use a wrapped payload with:
 ```
 
 The legacy `canvasforge-board` marker is preserved so older `.canvasforge` files can still import. Raw legacy board objects (`{ name, nodes, connectors }`) are also accepted by `parseBoardFileText`.
+
+Importing boards now runs an additional normalization step:
+
+- duplicate node/connector IDs are de-duplicated;
+- connectors whose endpoints no longer exist after dedupe are removed;
+- user-visible diagnostics are shown in the Local Board panel for transparency.
 
 ## Editor State
 

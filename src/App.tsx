@@ -1345,6 +1345,7 @@ function App() {
   const [connectorPreviewPoint, setConnectorPreviewPoint] = useState<Point | null>(null)
   const [dragState, setDragState] = useState<DragState | null>(null)
   const [status, setStatus] = useState('Ready')
+  const [importDiagnostics, setImportDiagnostics] = useState<string[]>([])
   const [lastChanged, setLastChanged] = useState('Not edited')
   const [canvasSize, setCanvasSize] = useState({ width: 960, height: 620 })
   const [showShortcuts, setShowShortcuts] = useState(false)
@@ -2384,15 +2385,20 @@ function App() {
       const parsedBoard = parseBoardFileText(text)
       const { board: sanitizedBoard, warnings } = sanitizeBoardForImport(parsedBoard)
       const nextBoard = normalizeBoard(sanitizedBoard)
-      const importStatus = warnings.length > 0 ? `Board loaded with import cleanup: ${warnings.join('; ')}` : 'Board loaded'
+      const importStatus =
+        warnings.length > 0
+          ? `Board loaded with import cleanup: ${warnings.join('; ')}`
+          : 'Board loaded'
 
       updateBoard(() => nextBoard, 'Board loaded')
       setBoardTitleDraft(sanitizedBoard.name)
       syncSelectionWithBoard(nextBoard)
       setSavedBoardCheckpoint(nextBoard)
+      setImportDiagnostics(warnings)
       setStatus(importStatus)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not load board'
+      setImportDiagnostics([])
       setStatus(`Could not load board: ${message}`)
     }
   }, [setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard])
@@ -2408,6 +2414,7 @@ function App() {
     syncSelectionWithBoard(nextBoard)
     setView(initialView)
     setSavedBoardCheckpoint(nextBoard)
+    setImportDiagnostics([])
   }, [confirmBoardReplace, setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard])
 
   const exportPng = useCallback(async () => {
@@ -2907,6 +2914,19 @@ function App() {
               Errors appear in Status with a reason, for example:
               <code>Unsupported board file type</code>.
             </p>
+          </section>
+
+          <section className="import-diagnostics" aria-label="Import diagnostics">
+            <h3>Import diagnostics</h3>
+            {importDiagnostics.length === 0 ? (
+              <p>No issues detected on last import.</p>
+            ) : (
+              <ul>
+                {importDiagnostics.map((warning, index) => (
+                  <li key={`import-diagnostics-${index}`}>{warning}</li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <section className="template-panel" aria-label="Starter templates">
