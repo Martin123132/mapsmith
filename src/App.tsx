@@ -45,6 +45,7 @@ import {
   resetConnectorLabelOffset,
   toggleConnectorLabelVisibility,
 } from './connectorLabelShortcuts'
+import { buildExportNames, buildExportTimeStem } from './exportNaming'
 import {
   SNAP_SIZE,
   getMinNodeSize,
@@ -976,24 +977,12 @@ type AutosaveState = {
   error: string
 }
 
-const safeFileStem = (name: string) =>
-  name
-    .trim()
-    .replace(/\.[^/.]+$/, '')
-    .replace(/[^a-z0-9-]+/gi, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase() || 'mapsmith-board'
-
 const nowLabel = () =>
   new Intl.DateTimeFormat(undefined, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
   }).format(new Date())
-
-const exportTimeStem = () =>
-  new Date().toISOString().replace(/T/g, '-').replace(/\..+?$/, '').replace(/:/g, '-')
-
 const isBoardDraftRecord = (value: unknown): value is BoardDraftRecord => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return false
@@ -1043,12 +1032,6 @@ const draftSavedLabel = (value: number | null) => {
     timeStyle: 'short',
   }).format(new Date(value))
 }
-
-const buildExportNames = (name: string, stamp: string) => ({
-  mapsmith: `${safeFileStem(name)}-${stamp}.mapsmith`,
-  png: `${safeFileStem(name)}-${stamp}.png`,
-  svg: `${safeFileStem(name)}-${stamp}.svg`,
-})
 
 const centerOf = (node: DiagramNode) => ({
   x: node.x + node.width / 2,
@@ -1522,7 +1505,7 @@ function App() {
   const visibleWidth = canvasSize.width / view.zoom
   const visibleHeight = canvasSize.height / view.zoom
   const previewExportNames = useMemo(
-    () => buildExportNames(board.name, exportTimeStem()),
+    () => buildExportNames(board.name, buildExportTimeStem()),
     [board],
   )
 
@@ -2422,7 +2405,7 @@ function App() {
   }, [recordBoardSnapshot, setActiveDragState, snapToGrid])
 
   const saveBoard = useCallback(() => {
-    const seed = exportTimeStem()
+    const seed = buildExportTimeStem()
     const nextNames = buildExportNames(board.name, seed)
     const normalized = normalizeBoard(board)
     downloadBlob(
@@ -2486,7 +2469,7 @@ function App() {
   }, [confirmBoardReplace, setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard])
 
   const exportPng = useCallback(async () => {
-    const seed = exportTimeStem()
+    const seed = buildExportTimeStem()
     const nextNames = buildExportNames(board.name, seed)
 
     if (!canvasRef.current) {
@@ -2533,7 +2516,7 @@ function App() {
   }, [board])
 
   const exportSvg = useCallback(() => {
-    const seed = exportTimeStem()
+    const seed = buildExportTimeStem()
     const nextNames = buildExportNames(board.name, seed)
 
     if (!canvasRef.current) {
