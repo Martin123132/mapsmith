@@ -2918,9 +2918,12 @@ function App() {
 
           <section className="import-diagnostics" aria-label="Import diagnostics">
             <h3>Import diagnostics</h3>
-            {importDiagnostics.length === 0 ? (
-              <p>No issues detected on last import.</p>
-            ) : (
+            <p>
+              {importDiagnostics.length === 0
+                ? 'No issues detected on last import.'
+                : `${importDiagnostics.length} issue${importDiagnostics.length === 1 ? '' : 's'} found on last import.`}
+            </p>
+            {importDiagnostics.length === 0 ? null : (
               <ul>
                 {importDiagnostics.map((warning, index) => (
                   <li key={`import-diagnostics-${index}`}>{warning}</li>
