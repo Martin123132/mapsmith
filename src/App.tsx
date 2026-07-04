@@ -3226,6 +3226,42 @@ function App() {
             </g>
           </svg>
 
+          <div className="zoom-controls" role="group" aria-label="Zoom controls">
+            <button
+              type="button"
+              title="Zoom out"
+              aria-label="Zoom out"
+              onClick={() => {
+                setZoomByStep(1 / ZOOM_STEP)
+                setStatus('Zoomed out')
+              }}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              title="Reset zoom"
+              aria-label="Reset zoom to 100%"
+              onClick={() => {
+                resetViewZoom()
+                setStatus('Zoom reset')
+              }}
+            >
+              100%
+            </button>
+            <button
+              type="button"
+              title="Zoom in"
+              aria-label="Zoom in"
+              onClick={() => {
+                setZoomByStep(ZOOM_STEP)
+                setStatus('Zoomed in')
+              }}
+            >
+              +
+            </button>
+          </div>
+
           <div className="zoom-pill">{zoomLabel}</div>
           <div className="canvas-hint">
             {tool === 'connector'

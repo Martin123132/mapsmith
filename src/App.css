@@ -644,6 +644,42 @@
   padding: 7px 9px;
 }
 
+.zoom-controls {
+  position: absolute;
+  display: inline-flex;
+  z-index: 2;
+  right: 14px;
+  bottom: 52px;
+  border: 1px solid #dbe3ef;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.zoom-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 9px;
+  border: none;
+  border-right: 1px solid #e4e9f3;
+  color: #344054;
+  background: transparent;
+  font: 700 13px/1.1 var(--ui-font);
+  cursor: pointer;
+}
+
+.zoom-controls button:hover {
+  background: #f6f8fb;
+}
+
+.zoom-controls button:last-child {
+  border-right: none;
+}
+
 .canvas-hint {
   display: inline-flex;
   align-items: center;
@@ -1175,6 +1211,13 @@
   outline-offset: 2px;
 }
 
+.zoom-controls button:focus-visible {
+  outline: 3px solid rgba(255, 107, 53, 0.3);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
 .statusbar {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr);
@@ -1270,6 +1313,11 @@
 
   .canvas-hint {
     max-width: calc(100% - 106px);
+  }
+
+  .zoom-controls {
+    right: 10px;
+    bottom: 52px;
   }
 
   .shortcut-card {
