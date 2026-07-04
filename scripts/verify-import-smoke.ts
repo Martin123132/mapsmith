@@ -1,5 +1,9 @@
 import { readFile } from 'node:fs/promises'
-import { parseBoardFileText, serializeBoardFile } from '../src/boardFile.js'
+import {
+  parseBoardFileText,
+  sanitizeBoardForImport,
+  serializeBoardFile,
+} from '../src/boardFile.js'
 
 const samplePath = 'examples/portable-flow.mapsmith'
 
@@ -25,6 +29,37 @@ const rawPayload = JSON.stringify({
 const boardFromRaw = parseBoardFileText(rawPayload)
 if (JSON.stringify(boardFromWrapped) !== JSON.stringify(boardFromRaw)) {
   throw new Error('Raw board payload did not parse to the expected structure')
+}
+
+const sanitizedBoard = sanitizeBoardForImport({
+  ...boardFromWrapped,
+  nodes: [boardFromWrapped.nodes[0], boardFromWrapped.nodes[0], ...boardFromWrapped.nodes.slice(1)],
+  connectors: [
+    {
+      id: 'bad-end',
+      from: 'does-not-exist',
+      to: boardFromWrapped.nodes[1]?.id ?? boardFromWrapped.nodes[0]?.id,
+      stroke: '#0f8b62',
+    },
+    ...boardFromWrapped.connectors,
+    ...boardFromWrapped.connectors,
+  ],
+})
+
+if (sanitizedBoard.board.nodes.length !== boardFromWrapped.nodes.length) {
+  throw new Error('Import sanitization should remove duplicate nodes with the same id')
+}
+
+if (sanitizedBoard.board.connectors.some((connector) => connector.id === 'bad-end')) {
+  throw new Error('Import sanitization should remove dangling connectors')
+}
+
+if (!sanitizedBoard.warnings.some((warning) => warning.includes('duplicate node id'))) {
+  throw new Error('Import sanitization should report duplicate node ids')
+}
+
+if (!sanitizedBoard.warnings.some((warning) => warning.includes('dangling connector bad-end'))) {
+  throw new Error('Import sanitization should report dangling connectors')
 }
 
 const invalidSamples: Array<{ input: string; expects: string }> = [

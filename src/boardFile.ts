@@ -42,6 +42,11 @@ export type BoardFile = {
   board: Board
 }
 
+export type BoardImportSanitization = {
+  board: Board
+  warnings: string[]
+}
+
 const shapeKinds: ShapeKind[] = ['rectangle', 'diamond', 'ellipse', 'text']
 const portNames: PortName[] = ['north', 'east', 'south', 'west']
 
@@ -58,6 +63,63 @@ const isShapeKind = (value: unknown): value is ShapeKind =>
 
 const isPortName = (value: unknown): value is PortName =>
   isString(value) && portNames.includes(value as PortName)
+
+const dedupeById = <T extends { id: string }>(items: T[]) => {
+  const seen = new Set<string>()
+  const kept: T[] = []
+  const dropped: string[] = []
+
+  for (const item of items) {
+    if (seen.has(item.id)) {
+      dropped.push(item.id)
+      continue
+    }
+
+    seen.add(item.id)
+    kept.push(item)
+  }
+
+  return { kept, dropped }
+}
+
+export const sanitizeBoardForImport = (board: Board): BoardImportSanitization => {
+  const warnings: string[] = []
+  const uniqueNodes = dedupeById(board.nodes)
+  const uniqueConnectors = dedupeById(board.connectors)
+  const nodeIds = new Set(uniqueNodes.kept.map((node) => node.id))
+
+  const validConnectors = uniqueConnectors.kept.filter((connector) => {
+    const fromExists = nodeIds.has(connector.from)
+    const toExists = nodeIds.has(connector.to)
+
+    if (!fromExists || !toExists) {
+      warnings.push(`Removed dangling connector ${connector.id} (${connector.from} -> ${connector.to})`)
+      return false
+    }
+
+    return true
+  })
+
+  const duplicateNodeIds = [...new Set(uniqueNodes.dropped)]
+  const duplicateConnectorIds = [...new Set(uniqueConnectors.dropped)]
+
+  if (duplicateNodeIds.length > 0) {
+    warnings.push(`Removed duplicate node id(s): ${duplicateNodeIds.join(', ')}`)
+  }
+
+  if (duplicateConnectorIds.length > 0) {
+    warnings.push(`Removed duplicate connector id(s): ${duplicateConnectorIds.join(', ')}`)
+  }
+
+  return {
+    board: {
+      ...board,
+      nodes: uniqueNodes.kept,
+      connectors: validConnectors,
+    },
+    warnings,
+  }
+}
 
 const isNode = (value: unknown): value is DiagramNode => {
   if (!isRecord(value)) {

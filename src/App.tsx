@@ -32,6 +32,7 @@ import {
   BOARD_FILE_TYPE,
   BOARD_VERSION,
   isBoard,
+  sanitizeBoardForImport,
   parseBoardFileText,
   serializeBoardFile,
 } from './boardFile'
@@ -2381,12 +2382,15 @@ function App() {
     try {
       const text = await file.text()
       const parsedBoard = parseBoardFileText(text)
+      const { board: sanitizedBoard, warnings } = sanitizeBoardForImport(parsedBoard)
+      const nextBoard = normalizeBoard(sanitizedBoard)
+      const importStatus = warnings.length > 0 ? `Board loaded with import cleanup: ${warnings.join('; ')}` : 'Board loaded'
 
-      const nextBoard = normalizeBoard(parsedBoard)
       updateBoard(() => nextBoard, 'Board loaded')
-      setBoardTitleDraft(parsedBoard.name)
+      setBoardTitleDraft(sanitizedBoard.name)
       syncSelectionWithBoard(nextBoard)
       setSavedBoardCheckpoint(nextBoard)
+      setStatus(importStatus)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not load board'
       setStatus(`Could not load board: ${message}`)
