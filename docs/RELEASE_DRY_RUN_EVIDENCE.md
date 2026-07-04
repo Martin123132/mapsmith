@@ -9,6 +9,7 @@ npm run release:dry-run:evidence
 ```
 
 Generated evidence is written to `docs/RELEASE_DRY_RUN_EVIDENCE.generated.md`.
+CI also uploads this file as the `release-dry-run-evidence` artifact.
 
 ## Dry-Run Scope
 

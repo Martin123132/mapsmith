@@ -27,3 +27,14 @@ jobs:
 
       - name: Check
         run: npm run check
+
+      - name: Generate release dry-run evidence
+        if: always()
+        run: npm run release:dry-run:evidence
+
+      - name: Upload release dry-run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dry-run-evidence
+          path: docs/RELEASE_DRY_RUN_EVIDENCE.generated.md

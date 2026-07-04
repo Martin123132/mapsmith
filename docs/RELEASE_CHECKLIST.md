@@ -23,6 +23,7 @@ Record dry-run outcomes with [RELEASE_DRY_RUN_EVIDENCE.md](RELEASE_DRY_RUN_EVIDE
 - [ ] `npm run verify:snap-grid`
 - [ ] `npm audit --omit=dev`
 - [ ] GitHub CI URL is recorded in the dry-run evidence.
+- [ ] CI publishes `release-dry-run-evidence` artifact containing `docs/RELEASE_DRY_RUN_EVIDENCE.generated.md`.
 - [ ] Rendered smoke from [RENDERED_QA.md](RENDERED_QA.md): app loads without console/page errors.
 - [ ] Save/Open smoke: `.mapsmith` board downloads and imports successfully.
 - [ ] Export smoke: SVG and PNG exports contain only demo-safe content.
