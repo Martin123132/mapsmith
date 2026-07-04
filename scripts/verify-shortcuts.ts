@@ -113,6 +113,7 @@ const requiredShortcutText = [
   '<dt>Nudge Connector Label</dt>',
   '<dt>Toggle Connector Label</dt>',
   '<dt>Reset Connector Label</dt>',
+  '<dt>Zoom</dt>',
   '<dt>Ports</dt>',
   '<span>From:</span>',
   '<span>To:</span>',
@@ -136,8 +137,12 @@ const requiredShortcutText = [
   'Shift+N',
   'Connector shortcuts: arrows move label',
   'Node shortcuts: arrows move',
+  'Zoom in',
+  'Zoom out',
   'Undo (Ctrl/Cmd + Z)',
   'Redo (Ctrl/Cmd + Shift + Z / Ctrl/Cmd + Y)',
+  '<kbd>0</kbd>',
+  '<span>reset</span>',
 ]
 
 for (const snippet of requiredShortcutText) {

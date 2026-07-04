@@ -57,6 +57,9 @@ const AUTOSAVE_KEY = 'mapsmith-board-draft-v1'
 const AUTOSAVE_VERSION = 1
 const DOWNLOAD_QA_ATTRIBUTE = 'data-mapsmith-download-qa-records'
 const DOWNLOAD_QA_STORAGE_KEY = 'mapsmith-download-qa-records'
+const MIN_ZOOM = 0.35
+const MAX_ZOOM = 2.4
+const ZOOM_STEP = 1.1
 const projectLinks = {
   commercialLicense: 'https://github.com/Martin123132/mapsmith/blob/main/COMMERCIAL-LICENSE.md',
   contactEmail: 'glyn@twohandsnetwork.co.uk',
@@ -1396,7 +1399,7 @@ function App() {
     }
 
     if (selectedNode) {
-      return 'Node shortcuts: arrows move, Shift+arrows = 10px, Alt+arrows resize'
+      return 'Node shortcuts: arrows move, Shift+arrows = 10px, Alt+arrows resize, +/- zoom, Ctrl/Cmd+0 reset'
     }
 
     if (showShortcuts) {
@@ -1918,6 +1921,57 @@ function App() {
     },
     [view],
   )
+
+  const clampZoom = useCallback((zoom: number) => {
+    return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
+  }, [])
+
+  const setZoomAroundClientPoint = useCallback(
+    (zoom: number, clientX: number, clientY: number) => {
+      const svg = canvasRef.current
+      if (!svg) {
+        return
+      }
+
+      const nextZoom = clampZoom(zoom)
+      const anchor = screenToWorld(clientX, clientY)
+      const rect = svg.getBoundingClientRect()
+      const nextX = anchor.x - (clientX - rect.left) / nextZoom
+      const nextY = anchor.y - (clientY - rect.top) / nextZoom
+
+      setView({
+        x: nextX,
+        y: nextY,
+        zoom: nextZoom,
+      })
+    },
+    [clampZoom, screenToWorld],
+  )
+
+  const setZoomByStep = useCallback(
+    (zoomMultiplier: number) => {
+      const svg = canvasRef.current
+      if (!svg) {
+        return
+      }
+
+      const rect = svg.getBoundingClientRect()
+      const centerX = rect.left + rect.width / 2
+      const centerY = rect.top + rect.height / 2
+      setZoomAroundClientPoint(view.zoom * zoomMultiplier, centerX, centerY)
+    },
+    [setZoomAroundClientPoint, view.zoom],
+  )
+
+  const resetViewZoom = useCallback(() => {
+    const svg = canvasRef.current
+    if (!svg) {
+      return
+    }
+
+    const rect = svg.getBoundingClientRect()
+    setZoomAroundClientPoint(1, rect.left + rect.width / 2, rect.top + rect.height / 2)
+  }, [setZoomAroundClientPoint])
 
   const updateSelectedNode = useCallback(
     (patch: Partial<DiagramNode>) => {
@@ -2464,6 +2518,27 @@ function App() {
         return
       }
 
+      if (isFileShortcut && fileKey === '0') {
+        event.preventDefault()
+        resetViewZoom()
+        setStatus('Zoom reset')
+        return
+      }
+
+      if (event.key === '=' || event.key === '+' || event.key === 'Add') {
+        event.preventDefault()
+        setZoomByStep(ZOOM_STEP)
+        setStatus('Zoomed in')
+        return
+      }
+
+      if (event.key === '-' || event.key === '_' || event.key === 'Subtract') {
+        event.preventDefault()
+        setZoomByStep(1 / ZOOM_STEP)
+        setStatus('Zoomed out')
+        return
+      }
+
       if (event.key === 'Tab') {
         event.preventDefault()
         cycleSelection(event.shiftKey ? -1 : 1)
@@ -2621,6 +2696,8 @@ function App() {
       selectedConnector,
       updateSelectedConnectorPort,
       selectedNode,
+      setZoomByStep,
+      resetViewZoom,
       undo,
       updateBoard,
       showShortcuts,
@@ -2631,8 +2708,8 @@ function App() {
     (event: React.WheelEvent<SVGSVGElement>) => {
       event.preventDefault()
       const point = screenToWorld(event.clientX, event.clientY)
-      const factor = event.deltaY > 0 ? 0.9 : 1.1
-      const nextZoom = Math.min(2.4, Math.max(0.35, view.zoom * factor))
+      const factor = event.deltaY > 0 ? 1 / ZOOM_STEP : ZOOM_STEP
+      const nextZoom = clampZoom(view.zoom * factor)
       const svg = canvasRef.current
       if (!svg) {
         return
@@ -2645,7 +2722,7 @@ function App() {
         zoom: nextZoom,
       })
     },
-    [screenToWorld, view.zoom],
+    [clampZoom, screenToWorld, view.zoom],
   )
 
   const zoomLabel = `${Math.round(view.zoom * 100)}%`
@@ -3215,6 +3292,19 @@ function App() {
                   <dd>
                     <kbd>Alt</kbd>
                     <span>+ arrows</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Zoom</dt>
+                  <dd>
+                    <kbd>+</kbd>
+                    <span>Zoom in</span>
+                    <kbd>-</kbd>
+                    <span>Zoom out</span>
+                    <kbd>Ctrl/Cmd</kbd>
+                    <span>+</span>
+                    <kbd>0</kbd>
+                    <span>reset</span>
                   </dd>
                 </div>
                 <div>
