@@ -1,4 +1,10 @@
-import { buildExportNames, buildExportTimeStem, sanitizeExportStem } from '../src/exportNaming.js'
+import {
+  buildExportNames,
+  buildExportSequenceKey,
+  buildExportTimeStem,
+  nextExportSequence,
+  sanitizeExportStem,
+} from '../src/exportNaming.js'
 
 const stemExpectations: Array<{ input: string; expected: string }> = [
   { input: 'Mapsmith demo board', expected: 'mapsmith-demo-board' },
@@ -38,6 +44,18 @@ if (names.svg !== 'release-board-01-2026-07-04-12-34-56.svg') {
 
 if (!names.mapsmith.endsWith('.mapsmith') || !names.png.endsWith('.png') || !names.svg.endsWith('.svg')) {
   throw new Error(`Export filenames must include expected extensions: ${JSON.stringify(names)}`)
+}
+
+const sequenceState: Record<string, number> = {}
+const first = buildExportNames('Mapsmith collision board', stamp, nextExportSequence(sequenceState, buildExportSequenceKey('Mapsmith collision board', stamp)))
+const second = buildExportNames('Mapsmith collision board', stamp, nextExportSequence(sequenceState, buildExportSequenceKey('Mapsmith collision board', stamp)))
+
+if (first.mapsmith === second.mapsmith || first.png === second.png || first.svg === second.svg) {
+  throw new Error('Expected collision-safe naming to produce unique filenames')
+}
+
+if (!second.mapsmith.endsWith('-2.mapsmith') || !second.png.endsWith('-2.png') || !second.svg.endsWith('-2.svg')) {
+  throw new Error(`Expected collision-safe filenames to include sequence suffix: ${JSON.stringify(second)}`)
 }
 
 console.log('Export naming proof passed')

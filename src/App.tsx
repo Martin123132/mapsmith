@@ -45,7 +45,13 @@ import {
   resetConnectorLabelOffset,
   toggleConnectorLabelVisibility,
 } from './connectorLabelShortcuts'
-import { buildExportNames, buildExportTimeStem } from './exportNaming'
+import {
+  buildExportNames,
+  buildExportSequenceKey,
+  buildExportTimeStem,
+  nextExportSequence,
+  type ExportSequenceState,
+} from './exportNaming'
 import {
   SNAP_SIZE,
   getMinNodeSize,
@@ -1369,6 +1375,7 @@ function App() {
   const dragStartBoardRef = useRef<Board | null>(null)
   const dragStateRef = useRef<DragState | null>(null)
   const snapToGridRef = useRef(snapToGrid)
+  const exportSequenceStateRef = useRef<ExportSequenceState>({})
   const [autosaveState, setAutosaveState] = useState<AutosaveState>(() => ({
     hasDraft: Boolean(initialDraft),
     savedAt: initialDraft?.savedAt ?? null,
@@ -2406,7 +2413,8 @@ function App() {
 
   const saveBoard = useCallback(() => {
     const seed = buildExportTimeStem()
-    const nextNames = buildExportNames(board.name, seed)
+    const sequence = nextExportSequence(exportSequenceStateRef.current, buildExportSequenceKey(board.name, seed))
+    const nextNames = buildExportNames(board.name, seed, sequence)
     const normalized = normalizeBoard(board)
     downloadBlob(
       new Blob([serializeBoardFile(normalized)], { type: 'application/json' }),
@@ -2470,7 +2478,8 @@ function App() {
 
   const exportPng = useCallback(async () => {
     const seed = buildExportTimeStem()
-    const nextNames = buildExportNames(board.name, seed)
+    const sequence = nextExportSequence(exportSequenceStateRef.current, buildExportSequenceKey(board.name, seed))
+    const nextNames = buildExportNames(board.name, seed, sequence)
 
     if (!canvasRef.current) {
       setStatus('Canvas not ready')
@@ -2517,7 +2526,8 @@ function App() {
 
   const exportSvg = useCallback(() => {
     const seed = buildExportTimeStem()
-    const nextNames = buildExportNames(board.name, seed)
+    const sequence = nextExportSequence(exportSequenceStateRef.current, buildExportSequenceKey(board.name, seed))
+    const nextNames = buildExportNames(board.name, seed, sequence)
 
     if (!canvasRef.current) {
       setStatus('Canvas not ready')

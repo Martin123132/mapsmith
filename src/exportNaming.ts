@@ -1,5 +1,6 @@
 export type ExportFileStem = string
 export type ExportTimeStem = string
+export type ExportSequenceState = Record<string, number>
 export type ExportNames = {
   mapsmith: string
   png: string
@@ -22,13 +23,21 @@ export const buildExportTimeStem = (now = new Date()): ExportTimeStem =>
     .replace(/\..+?$/, '')
     .replace(/:/g, '-')
 
-export const buildExportNames = (name: string, stamp: string): ExportNames => {
-  const stem = sanitizeExportStem(name)
+export const buildExportSequenceKey = (name: string, stamp: string) => `${sanitizeExportStem(name)}-${stamp}`
 
-  return {
-    mapsmith: `${stem}-${stamp}.mapsmith`,
-    png: `${stem}-${stamp}.png`,
-    svg: `${stem}-${stamp}.svg`,
-  }
+export const nextExportSequence = (state: ExportSequenceState, key: string): number => {
+  const next = (state[key] ?? 0) + 1
+  state[key] = next
+  return next
 }
 
+export const buildExportNames = (name: string, stamp: string, sequence = 1): ExportNames => {
+  const stem = sanitizeExportStem(name)
+  const suffix = sequence > 1 ? `-${sequence}` : ''
+
+  return {
+    mapsmith: `${stem}-${stamp}${suffix}.mapsmith`,
+    png: `${stem}-${stamp}${suffix}.png`,
+    svg: `${stem}-${stamp}${suffix}.svg`,
+  }
+}
