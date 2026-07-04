@@ -1399,14 +1399,14 @@ function App() {
     }
 
     if (selectedNode) {
-      return 'Node shortcuts: arrows move, Shift+arrows = 10px, Alt+arrows resize, +/- zoom, Ctrl/Cmd+0 reset'
+      return 'Node shortcuts: arrows move, Shift+arrows = 10px, Alt+arrows resize, +/- zoom, Ctrl/Cmd+0 reset. Zoom toolbar available on canvas.'
     }
 
     if (showShortcuts) {
       return 'Shortcut panel open: press ? again to close'
     }
 
-    return 'Press ? for keyboard shortcuts. Press Tab to cycle selection, Shift+Tab previous'
+    return 'Press ? for keyboard shortcuts. Press Tab to cycle selection, Shift+Tab previous, or use canvas zoom controls.'
   }, [selectedConnector, selectedNode, showShortcuts])
   const selectedIndex = useMemo(() => {
     if (selectedConnector) {
@@ -3072,6 +3072,7 @@ function App() {
           </div>
 
           <svg
+            id="mapsmith-canvas"
             ref={canvasRef}
             aria-label="Native Mapsmith drawing board"
             className={`native-canvas ${dragState?.mode === 'pan' || tool === 'pan' ? 'is-panning' : ''}`}
@@ -3229,19 +3230,25 @@ function App() {
           <div className="zoom-controls" role="group" aria-label="Zoom controls">
             <button
               type="button"
-              title="Zoom out"
+              id="mapsmith-zoom-out"
+              title="Zoom out (keyboard shortcut: -)"
               aria-label="Zoom out"
+              aria-controls="mapsmith-canvas"
+              aria-keyshortcuts="-"
               onClick={() => {
                 setZoomByStep(1 / ZOOM_STEP)
                 setStatus('Zoomed out')
               }}
             >
-              −
+              -
             </button>
             <button
               type="button"
-              title="Reset zoom"
+              id="mapsmith-zoom-reset"
+              title="Reset zoom (keyboard shortcut: Ctrl/Cmd+0)"
               aria-label="Reset zoom to 100%"
+              aria-controls="mapsmith-canvas"
+              aria-keyshortcuts="Ctrl+0"
               onClick={() => {
                 resetViewZoom()
                 setStatus('Zoom reset')
@@ -3251,8 +3258,11 @@ function App() {
             </button>
             <button
               type="button"
-              title="Zoom in"
+              id="mapsmith-zoom-in"
+              title="Zoom in (keyboard shortcut: +)"
               aria-label="Zoom in"
+              aria-controls="mapsmith-canvas"
+              aria-keyshortcuts="+"
               onClick={() => {
                 setZoomByStep(ZOOM_STEP)
                 setStatus('Zoomed in')
