@@ -993,6 +993,24 @@ const nowLabel = () =>
     minute: '2-digit',
     second: '2-digit',
   }).format(new Date())
+const formatBytes = (bytes: number) => {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return 'n/a'
+  }
+
+  if (bytes === 0) {
+    return '0 B'
+  }
+
+  const units = ['B', 'KB', 'MB', 'GB']
+  const unitIndex = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    units.length - 1,
+  )
+  const value = bytes / 1024 ** unitIndex
+
+  return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`
+}
 const isBoardDraftRecord = (value: unknown): value is BoardDraftRecord => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return false
@@ -1699,6 +1717,11 @@ function App() {
 
       return [{ ...next }, ...current].slice(0, 5)
     })
+  }, [])
+
+  const clearDownloadHistory = useCallback(() => {
+    setRecentDownloads([])
+    setStatus('Download history cleared')
   }, [])
 
   const pushBoardHistory = useCallback(
@@ -3688,20 +3711,32 @@ function App() {
             </dl>
           </section>
           <section className="download-history" aria-label="Recent downloads">
-            <h3>Recent downloads</h3>
+            <div className="download-history-heading">
+              <h3>Recent downloads</h3>
+              {recentDownloads.length === 0 ? null : (
+                <button
+                  type="button"
+                  onClick={clearDownloadHistory}
+                  className="download-clear-button"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
             {recentDownloads.length === 0 ? (
               <p className="download-empty">No downloads yet in this session.</p>
             ) : (
               <ol className="download-list">
                 {recentDownloads.map((entry) => (
-                  <li key={`${entry.time}-${entry.filename}`}>
+                  <li key={`${entry.time}-${entry.filename}-${entry.action}-${entry.size}`}>
                     <div className="download-list-item">
                       <span>{entry.action}</span>
                       <span>{entry.time}</span>
                     </div>
                     <strong title={entry.filename}>{entry.filename}</strong>
+                    <span className="download-list-meta">{formatBytes(entry.size)} · {entry.type}</span>
                   </li>
-                ))}
+                  ))}
               </ol>
             )}
           </section>
