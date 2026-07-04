@@ -12,6 +12,12 @@ const requireIncludes = (label, text, snippets) => {
   }
 }
 
+const requireIncludesEither = (label, text, snippets) => {
+  if (!snippets.some((snippet) => text.includes(snippet))) {
+    failures.push(`${label} missing required content variants: ${snippets.join(' OR ')}`)
+  }
+}
+
 const files = {
   readme: await read('README.md'),
   roadmap: await read('ROADMAP.md'),
@@ -258,11 +264,11 @@ requireIncludes('scripts/generate-release-dry-run-evidence.mjs', files.releaseDr
   'Release Dry-Run Evidence',
   'npm run release:dry-run:evidence',
   'GitHub CI URL: <paste GitHub Actions run URL>',
-  '\\\\`npm run verify:examples\\\\`',
-  '\\\\`npm run verify:public\\\\`',
-  '\\\\`npm run verify:snap-grid\\\\`',
-  '\\\\`npm audit --omit=dev\\\\`',
-  '\\\\`npm run check\\\\`',
+  '`npm run verify:examples`',
+  '`npm run verify:public`',
+  '`npm run verify:snap-grid`',
+  '`npm audit --omit=dev`',
+  '`npm run check`',
   'examples/portable-flow.mapsmith',
   'Snap-grid proof uses synthetic node data only.',
   'SVG/export proof contains only synthetic labels.',
@@ -271,8 +277,16 @@ requireIncludes('scripts/generate-release-dry-run-evidence.mjs', files.releaseDr
   'No release assets were uploaded.',
   'No git tag was created.',
   'No package was published.',
-  '\\`package.json\\` remains \\`private: true\\`.',
 ])
+
+requireIncludesEither(
+  'scripts/generate-release-dry-run-evidence.mjs',
+  files.releaseDryRunGenerator,
+  [
+    '`package.json` remains `private: true`.',
+    "${'`'}package.json${'`'} remains ${'`'}private: true${'`'}.",
+  ],
+)
 
 requireIncludes('bug issue template', files.bugIssue, [
   'name: Bug report',

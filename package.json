@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "verify:release-evidence": "node scripts/verify-release-evidence-summary.mjs",
     "release:dry-run:evidence": "node scripts/generate-release-dry-run-evidence.mjs",
     "check": "npm run lint && npm run build && npm run verify:svg && npm run verify:board && npm run verify:examples && npm run verify:import-smoke && npm run verify:shortcuts && npm run verify:snap-grid && npm run verify:public",
     "audit": "npm audit --audit-level=moderate",

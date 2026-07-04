@@ -32,6 +32,10 @@ jobs:
         if: always()
         run: npm run release:dry-run:evidence
 
+      - name: Verify dry-run evidence summary
+        if: always()
+        run: npm run verify:release-evidence
+
       - name: Upload release dry-run evidence
         if: always()
         uses: actions/upload-artifact@v4
