@@ -3,8 +3,10 @@ import { parseBoardFileText, serializeBoardFile } from '../src/boardFile.js'
 import { createSvgExport } from '../src/svgExport.js'
 
 const samplePath = 'examples/portable-flow.mapsmith'
+const examplesReadmePath = 'examples/README.md'
 const walkthroughPath = 'examples/WALKTHROUGH.md'
 const sampleText = await readFile(samplePath, 'utf8')
+const examplesReadmeText = await readFile(examplesReadmePath, 'utf8')
 const walkthroughText = await readFile(walkthroughPath, 'utf8')
 const board = parseBoardFileText(sampleText)
 const canonical = serializeBoardFile(board)
@@ -33,6 +35,15 @@ const requiredSvg = [
   'Share demo-safe file',
   'Open anywhere',
   'marker-end="url(#mapsmith-arrowhead)"',
+]
+
+const requiredExamplesReadme = [
+  'Try the Sample Board',
+  'npm run dev',
+  'examples/portable-flow.mapsmith',
+  'SVG',
+  'Save',
+  'safe to attach to public bug reports',
 ]
 
 const requiredWalkthrough = [
@@ -71,6 +82,12 @@ for (const expected of requiredJson) {
 for (const expected of requiredSvg) {
   if (!svg.includes(expected)) {
     throw new Error(`${samplePath} SVG proof missing expected content: ${expected}`)
+  }
+}
+
+for (const expected of requiredExamplesReadme) {
+  if (!examplesReadmeText.includes(expected)) {
+    throw new Error(`${examplesReadmePath} missing expected quick-start content: ${expected}`)
   }
 }
 
