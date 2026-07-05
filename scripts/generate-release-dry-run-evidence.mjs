@@ -97,6 +97,7 @@ const reviewer =
   env.USERPROFILE?.split('\\').pop() ??
   env.HOME?.split('/').pop() ??
   '<reviewer>'
+const commercialContact = 'Glyn: glyn@twohandsnetwork.co.uk'
 
 const date = new Date().toISOString().slice(0, 10)
 const checks = runChecks()
@@ -113,6 +114,7 @@ This is a dry-run evidence document only. It does not create a public release, u
 - Date: ${date}
 - Commit: ${readShortCommit()}
 - Reviewer: ${reviewer}
+- Commercial contact: ${commercialContact}
 - GitHub CI URL: ${ciUrl}
 
 ## Required Commands

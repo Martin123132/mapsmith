@@ -102,6 +102,7 @@ const dateLine = lineValue('- Date:')
 const commitLine = lineValue('- Commit:')
 const reviewerLine = lineValue('- Reviewer:')
 const ciUrlLine = lineValue('- GitHub CI URL:')
+const contactLine = lineValue('- Commercial contact:')
 
 if (!dateLine || !/^-\s+Date:\s+\d{4}-\d{2}-\d{2}$/.test(dateLine)) {
   addFailure('Date line is missing or not in YYYY-MM-DD format')
@@ -117,6 +118,10 @@ if (!reviewerLine) {
 
 if (reviewerLine && env.CI && /- Reviewer:\s*<reviewer>/i.test(reviewerLine)) {
   addFailure('Reviewer line still contains placeholder text')
+}
+
+if (!contactLine || !/@twohandsnetwork\.co\.uk/i.test(contactLine)) {
+  addFailure('Commercial contact line is missing or missing the expected email address')
 }
 
 if (

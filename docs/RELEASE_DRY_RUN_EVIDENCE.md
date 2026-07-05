@@ -17,6 +17,7 @@ In GitHub Actions runs, a concise result is additionally posted to the workflow 
 - Date:
 - Commit:
 - Reviewer:
+- Commercial contact: Glyn (glyn@twohandsnetwork.co.uk)
 - GitHub CI URL: <paste GitHub Actions run URL>
 
 ## Required Commands
