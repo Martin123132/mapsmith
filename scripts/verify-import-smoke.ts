@@ -62,9 +62,25 @@ if (!sanitizedBoard.warnings.some((warning) => warning.includes('dangling connec
   throw new Error('Import sanitization should report dangling connectors')
 }
 
+const duplicateConnectorCase = sanitizeBoardForImport({
+  ...boardFromWrapped,
+  connectors: [...boardFromWrapped.connectors, { ...boardFromWrapped.connectors[0] }],
+})
+
+if (duplicateConnectorCase.board.connectors.length !== boardFromWrapped.connectors.length) {
+  throw new Error('Import sanitization should drop duplicate connectors')
+}
+
+const firstConnectorId = boardFromWrapped.connectors[0]?.id
+if (!firstConnectorId || !firstConnectorCaseHasWarningForDuplicateId(duplicateConnectorCase.warnings, firstConnectorId)) {
+  throw new Error('Import sanitization should report duplicate connector ids')
+}
+
 const invalidSamples: Array<{ input: string; expects: string }> = [
   { input: 'nonsense', expects: 'Board file is not valid JSON' },
   { input: '[]', expects: 'Board payload is not an object' },
+  { input: '{}', expects: 'Unsupported board file type' },
+  { input: 'null', expects: 'Board payload is not an object' },
   { input: JSON.stringify({ type: 'canvasforge-board', version: 999, board: boardFromWrapped }), expects: 'Unsupported board file version' },
   {
     input: JSON.stringify({
@@ -72,6 +88,14 @@ const invalidSamples: Array<{ input: string; expects: string }> = [
       version: 1,
       board: { ...boardFromWrapped, connectors: [{ ...boardFromWrapped.connectors[0], fromPort: 'invalid' }] },
     }),
+    expects: 'Board payload is not a valid Mapsmith board',
+  },
+  {
+    input: JSON.stringify({
+      type: 'canvasforge-board',
+      version: 1,
+      board: { ...boardFromWrapped, connectors: {} as unknown },
+    } as unknown),
     expects: 'Board payload is not a valid Mapsmith board',
   },
   {
@@ -112,3 +136,9 @@ for (const { input, expects } of invalidSamples) {
 }
 
 console.log('Import smoke proof passed')
+
+function firstConnectorCaseHasWarningForDuplicateId(warnings: string[], connectorId: string): boolean {
+  return warnings.some((warning) =>
+    warning.includes('duplicate connector id') && warning.includes(connectorId),
+  )
+}
