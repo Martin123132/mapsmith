@@ -49,6 +49,13 @@ const cases: Array<{
     expected: ['x'],
     label: 'shift-click with no selection keeps clicked node',
   },
+  {
+    selected: ['a', 'a', 'b'],
+    clicked: 'b',
+    shiftKey: false,
+    expected: ['a', 'b'],
+    label: 'duplicate selected ids are deduplicated before selection resolution',
+  },
 ]
 
 for (const testCase of cases) {

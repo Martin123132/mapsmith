@@ -13,8 +13,8 @@ export const resolveNodeDragSelection = ({
   clickedNodeId,
   shiftKey,
 }: DragSelectionInput): DragSelection => {
-  const isSelectedNode = selectedNodeIds.includes(clickedNodeId)
-  const baseSelection = selectedNodeIds.length > 0 ? [...selectedNodeIds] : [clickedNodeId]
+  const baseSelection = Array.from(new Set(selectedNodeIds.length > 0 ? selectedNodeIds : [clickedNodeId]))
+  const isSelectedNode = baseSelection.includes(clickedNodeId)
 
   const nextSelection = (() => {
     if (!shiftKey) {
