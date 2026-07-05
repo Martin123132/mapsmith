@@ -1516,15 +1516,15 @@ function App() {
   const snapModeLabel = snapToGrid ? `${SNAP_SIZE}px grid` : 'Free'
   const shortcutHint = useMemo(() => {
     if (selectedNodeIds.length > 1) {
-      return 'Selection shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize selected nodes, Ctrl/Cmd+C/V copy/paste selected nodes, +/- zoom, Ctrl/Cmd+0 reset, F fit to content. Zoom toolbar available on canvas.'
+      return 'Selection shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize selected nodes, Ctrl/Cmd+X/C/V cut/copy/paste selected nodes, +/- zoom, Ctrl/Cmd+0 reset, F fit to content. Zoom toolbar available on canvas.'
     }
 
     if (selectedConnector) {
-      return 'Connector shortcuts: arrows move label, Shift+arrows=10px, N/E/S/W set source port, Shift+N/E/S/W set target port, L toggles label, Ctrl/Cmd+C/V copy/paste nodes, 0 resets offset, F fit to content.'
+      return 'Connector shortcuts: arrows move label, Shift+arrows=10px, N/E/S/W set source port, Shift+N/E/S/W set target port, L toggles label, Ctrl/Cmd+X/C/V cut/copy/paste nodes, 0 resets offset, F fit to content.'
     }
 
     if (selectedNode) {
-      return 'Node shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize, Ctrl/Cmd+C/V copy/paste nodes, +/- zoom, Ctrl/Cmd+0 reset, F fit to content. Zoom toolbar available on canvas.'
+      return 'Node shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize, Ctrl/Cmd+X/C/V cut/copy/paste nodes, +/- zoom, Ctrl/Cmd+0 reset, F fit to content. Zoom toolbar available on canvas.'
     }
 
     if (showShortcuts) {
@@ -2176,6 +2176,18 @@ function App() {
     )
     pasteOffsetRef.current = 0
   }, [board.connectors, board.nodes, selectionNodeIds])
+
+  const cutSelectedNodes = useCallback(() => {
+    const selectedIdsForCut = selectionNodeIds.filter((nodeId) => Boolean(nodeId))
+    if (selectedIdsForCut.length === 0) {
+      setStatus('Nothing selected to cut')
+      return
+    }
+
+    copySelectedNodes()
+    removeSelectedNodes()
+    setStatus(`Cut ${selectedIdsForCut.length} node${selectedIdsForCut.length === 1 ? '' : 's'} to local clipboard`)
+  }, [copySelectedNodes, removeSelectedNodes, selectionNodeIds])
 
   const getSelectionBoundsCenter = useCallback((nodes: DiagramNode[]) => {
     if (nodes.length === 0) {
@@ -3016,6 +3028,12 @@ function App() {
         return
       }
 
+      if (isFileShortcut && fileKey === 'x' && !event.shiftKey && !event.altKey) {
+        event.preventDefault()
+        cutSelectedNodes()
+        return
+      }
+
       if (isFileShortcut && fileKey === 'c' && !event.shiftKey && !event.altKey) {
         event.preventDefault()
         copySelectedNodes()
@@ -3240,6 +3258,7 @@ function App() {
       dismissOnboardingTip,
       copySelectedNodes,
       pasteClipboardNodes,
+      cutSelectedNodes,
       setSelectionIds,
       fitViewToContent,
       setShowShortcuts,
@@ -3961,8 +3980,12 @@ function App() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Copy / Paste Node</dt>
+                  <dt>Cut / Copy / Paste Node</dt>
                   <dd>
+                    <kbd>Ctrl/Cmd</kbd>
+                    <span>+</span>
+                    <kbd>X</kbd>
+                    <span>Cut</span>
                     <kbd>Ctrl/Cmd</kbd>
                     <span>+</span>
                     <kbd>C</kbd>
@@ -4165,8 +4188,12 @@ function App() {
                 </dd>
               </div>
               <div>
-                <dt>Copy / Paste</dt>
+                <dt>Cut / Copy / Paste</dt>
                 <dd>
+                  <kbd>Ctrl/Cmd</kbd>
+                  <span>+</span>
+                  <kbd>X</kbd>
+                  <span>or</span>
                   <kbd>Ctrl/Cmd</kbd>
                   <span>+</span>
                   <kbd>C</kbd>
