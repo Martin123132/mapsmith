@@ -93,6 +93,8 @@ const projectLinks = {
   contactEmail: 'glyn@twohandsnetwork.co.uk',
   license: 'https://github.com/Martin123132/mapsmith/blob/main/LICENSE',
   notice: 'https://github.com/Martin123132/mapsmith/blob/main/NOTICE.md',
+  releaseChecklist: 'https://github.com/Martin123132/mapsmith/blob/main/docs/RELEASE_CHECKLIST.md',
+  releaseEvidenceTemplate: 'https://github.com/Martin123132/mapsmith/blob/main/docs/RELEASE_DRY_RUN_EVIDENCE.md',
 } as const
 
 type Tool = 'select' | 'pan' | ShapeKind | 'connector'
@@ -4237,6 +4239,46 @@ function App() {
                     onClick={() => copyExportName('SVG file', previewExportNames.svg)}
                   >
                     Copy
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section className="release-readiness" aria-label="Release readiness">
+            <h3>Release readiness</h3>
+            <dl className="metadata-list">
+              <div>
+                <dt>Checklist</dt>
+                <dd>
+                  <a
+                    href={projectLinks.releaseChecklist}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Release checklist
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt>Dry-run evidence</dt>
+                <dd>
+                  <a
+                    href={projectLinks.releaseEvidenceTemplate}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Evidence template
+                  </a>
+                  <button type="button" onClick={() => copyExportName('Release evidence command', 'npm run release:dry-run:evidence')}>
+                    Copy command
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt>Verification</dt>
+                <dd>
+                  <button type="button" onClick={() => copyExportName('Repository checks command', 'npm run check')}>
+                    Copy npm run check
                   </button>
                 </dd>
               </div>

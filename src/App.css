@@ -1348,6 +1348,22 @@
   outline-offset: 2px;
 }
 
+.release-readiness a {
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 720;
+  text-decoration: none;
+}
+
+.release-readiness a:hover {
+  text-decoration: underline;
+}
+
+.release-readiness a:focus-visible {
+  outline: 3px solid rgba(255, 107, 53, 0.3);
+  outline-offset: 2px;
+}
+
 .zoom-controls button:focus-visible {
   outline: 3px solid rgba(255, 107, 53, 0.3);
   outline-offset: 2px;
