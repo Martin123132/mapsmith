@@ -1,6 +1,16 @@
 export type ExportFileStem = string
 export type ExportTimeStem = string
 export type ExportSequenceState = Record<string, number>
+
+const MAX_STEM_LENGTH = 64
+
+const cleanupStem = (rawStem: string) => {
+  const trimmed = rawStem.replace(/-+$/g, '')
+  return trimmed.length > MAX_STEM_LENGTH
+    ? trimmed.slice(0, MAX_STEM_LENGTH).replace(/-+$/g, '')
+    : trimmed
+}
+
 export type ExportNames = {
   mapsmith: string
   png: string
@@ -8,13 +18,15 @@ export type ExportNames = {
 }
 
 export const sanitizeExportStem = (name: string): ExportFileStem =>
-  name
+  cleanupStem(
+    name
     .trim()
     .replace(/\.[^/.]+$/, '')
     .replace(/[^a-z0-9-]+/gi, '-')
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .toLowerCase() || 'mapsmith-board'
+    .toLowerCase() || 'mapsmith-board',
+  ) || 'mapsmith-board'
 
 export const buildExportTimeStem = (now = new Date()): ExportTimeStem =>
   now
