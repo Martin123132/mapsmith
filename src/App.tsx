@@ -4,6 +4,7 @@ import {
   Diamond,
   FileInput,
   FolderOpen,
+  FilePlus2,
   ImageDown,
   Info,
   Keyboard,
@@ -1530,7 +1531,7 @@ function App() {
       return 'Shortcut panel open: press ? again to close'
     }
 
-    return 'Press ? for keyboard shortcuts. Press 1-7 to switch tools. Press Tab to cycle selection, Shift+Tab previous, F fit to content, or use canvas zoom controls.'
+    return 'Press ? for keyboard shortcuts. Press Ctrl/Cmd + N for new board. Press 1-7 to switch tools. Press Tab to cycle selection, Shift+Tab previous, F fit to content, or use canvas zoom controls.'
   }, [selectedConnector, selectedNode, selectedNodeIds.length, showShortcuts])
   const selectedIndex = useMemo(() => {
     if (selectedConnector) {
@@ -2030,8 +2031,34 @@ function App() {
       setView(initialView)
       syncSelectionWithBoard(nextBoard)
       setSavedBoardCheckpoint(nextBoard)
+      setImportDiagnostics([])
+      setStatus(`${template.name} template applied`)
     },
     [confirmBoardReplace, setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard],
+  )
+
+  const createBlankBoard = useCallback(
+    (nextTemplateId: TemplateId = templateId) => {
+      const template = boardTemplates.find((entry) => entry.id === nextTemplateId) ?? boardTemplates[0]
+      if (!template) {
+        setStatus('Unable to create new board: missing template')
+        return
+      }
+
+      if (!confirmBoardReplace(`create ${template.name} board`)) {
+        return
+      }
+
+      const nextBoard = normalizeBoard(template.createBoard())
+      updateBoard(() => nextBoard, `${template.name} board created`)
+      setBoardTitleDraft(nextBoard.name)
+      syncSelectionWithBoard(nextBoard)
+      setView(initialView)
+      setSavedBoardCheckpoint(nextBoard)
+      setImportDiagnostics([])
+      setStatus(`${template.name} board created`)
+    },
+    [confirmBoardReplace, templateId, setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard],
   )
 
   const applyBoardTitle = useCallback(() => {
@@ -2840,18 +2867,8 @@ function App() {
   }, [setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard])
 
   const resetBoard = useCallback(() => {
-    if (!confirmBoardReplace('reset to the demo board')) {
-      return
-    }
-
-    const nextBoard = normalizeBoard(createDemoBoard())
-    updateBoard(() => nextBoard, 'Demo board reset')
-    setBoardTitleDraft(nextBoard.name)
-    syncSelectionWithBoard(nextBoard)
-    setView(initialView)
-    setSavedBoardCheckpoint(nextBoard)
-    setImportDiagnostics([])
-  }, [confirmBoardReplace, setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard])
+    createBlankBoard('demo')
+  }, [createBlankBoard])
 
   const exportPng = useCallback(async () => {
     const seed = buildExportTimeStem()
@@ -2961,6 +2978,13 @@ function App() {
         setActiveTool(toolShortcut)
         const toolLabel = tools.find((candidate) => candidate.tool === toolShortcut)?.label ?? 'Tool'
         setStatus(`${toolLabel} tool selected`)
+        return
+      }
+
+      if (isFileShortcut && fileKey === 'n' && !event.shiftKey && !event.altKey) {
+        event.preventDefault()
+        createBlankBoard()
+        setStatus('New board shortcut used')
         return
       }
 
@@ -3196,6 +3220,7 @@ function App() {
     [
       exportPng,
       exportSvg,
+      createBlankBoard,
       openBoard,
       redo,
       cycleSelection,
@@ -3281,6 +3306,10 @@ function App() {
         </div>
 
         <div className="command-strip" aria-label="Board commands">
+          <button type="button" onClick={() => createBlankBoard()} title="New board (Ctrl/Cmd + N)">
+            <FilePlus2 size={17} />
+            <span>New</span>
+          </button>
           <button type="button" onClick={saveBoard} title="Save board (Ctrl/Cmd + S)">
             <Save size={17} />
             <span>Save</span>
@@ -4036,6 +4065,10 @@ function App() {
                 <div>
                   <dt>Files</dt>
                   <dd>
+                    <span>New</span>
+                    <kbd>Ctrl/Cmd</kbd>
+                    <span>+</span>
+                    <kbd>N</kbd>
                     <span>Save</span>
                     <kbd>Ctrl/Cmd</kbd>
                     <span>+</span>
@@ -4085,6 +4118,14 @@ function App() {
           <section className="file-shortcuts" aria-label="File shortcuts">
             <h3>File shortcuts</h3>
             <dl className="metadata-list file-shortcuts-list">
+              <div>
+                <dt>New</dt>
+                <dd>
+                  <kbd>Ctrl/Cmd</kbd>
+                  <span>+</span>
+                  <kbd>N</kbd>
+                </dd>
+              </div>
               <div>
                 <dt>Undo</dt>
                 <dd>
