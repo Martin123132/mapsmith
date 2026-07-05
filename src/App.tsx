@@ -3839,6 +3839,17 @@ function App() {
                   </dd>
                 </div>
                 <div>
+                  <dt>Move (Pointer)</dt>
+                  <dd>
+                    <span>Drag from selected node</span>
+                    <span>moves full selection</span>
+                    <span>Drag from unselected node</span>
+                    <span>moves that node only</span>
+                    <span>Shift + click a node</span>
+                    <span>toggles node in current selection</span>
+                  </dd>
+                </div>
+                <div>
                   <dt>Tools</dt>
                   <dd>
                     <kbd>1</kbd>
