@@ -1011,6 +1011,15 @@ const formatBytes = (bytes: number) => {
 
   return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`
 }
+
+const isTextFieldTarget = (target: EventTarget | null) =>
+  target instanceof HTMLInputElement ||
+  target instanceof HTMLTextAreaElement ||
+  target instanceof HTMLSelectElement ||
+  (target instanceof HTMLElement && target.isContentEditable)
+
+type AnyKeyboardEvent = KeyboardEvent | ReactKeyboardEvent<SVGSVGElement>
+
 const isBoardDraftRecord = (value: unknown): value is BoardDraftRecord => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return false
@@ -2615,8 +2624,8 @@ function App() {
   }, [board, recordDownload])
 
   const handleCanvasKeyDown = useCallback(
-    (event: ReactKeyboardEvent<SVGSVGElement>) => {
-      if (event.target instanceof HTMLInputElement) {
+    (event: AnyKeyboardEvent) => {
+      if (isTextFieldTarget(event.target)) {
         return
       }
 
@@ -2850,6 +2859,17 @@ function App() {
       showShortcuts,
     ],
   )
+
+  useEffect(() => {
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      handleCanvasKeyDown(event)
+    }
+
+    window.addEventListener('keydown', onWindowKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onWindowKeyDown)
+    }
+  }, [handleCanvasKeyDown])
 
   const handleWheel = useCallback(
     (event: React.WheelEvent<SVGSVGElement>) => {
@@ -3243,7 +3263,6 @@ function App() {
             role="img"
             tabIndex={0}
             viewBox={`${view.x} ${view.y} ${visibleWidth} ${visibleHeight}`}
-            onKeyDown={handleCanvasKeyDown}
             onPointerDown={handleCanvasPointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
