@@ -52,6 +52,7 @@ import {
   nextExportSequence,
   type ExportSequenceState,
 } from './exportNaming'
+import { resolveNodeDragSelection } from './dragSelection'
 import {
   SNAP_SIZE,
   getMinNodeSize,
@@ -2450,21 +2451,11 @@ function App() {
     (event: ReactPointerEvent<SVGGElement>, node: DiagramNode) => {
       event.stopPropagation()
       const point = screenToWorld(event.clientX, event.clientY)
-      const isSelectedNode = selectedNodeIds.includes(node.id)
-      const nextSelectionForDrag = (() => {
-        const baseSelection = selectedNodeIds.length > 0 ? [...selectedNodeIds] : [node.id]
-        if (!event.shiftKey) {
-          return isSelectedNode ? baseSelection : [node.id]
-        }
-
-        const hasSelection = baseSelection.includes(node.id)
-        const nextSelection = hasSelection
-          ? baseSelection.filter((candidateId) => candidateId !== node.id)
-          : [...baseSelection, node.id]
-
-        return nextSelection.length > 0 ? nextSelection : [node.id]
-      })()
-      const uniqueSelectionForDrag = Array.from(new Set(nextSelectionForDrag))
+      const { nodeIds: uniqueSelectionForDrag } = resolveNodeDragSelection({
+        selectedNodeIds,
+        clickedNodeId: node.id,
+        shiftKey: event.shiftKey,
+      })
 
       if (tool === 'connector') {
         if (!connectorStartId) {
