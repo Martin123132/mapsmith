@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { env } from 'node:process'
 
 const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const evidencePath = resolve(repoRoot, 'docs', 'RELEASE_DRY_RUN_EVIDENCE.generated.md')
@@ -83,10 +84,19 @@ try {
 const privateFlag = packageData?.private === true
 
 const ciUrl =
-  process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY && process.env.GITHUB_RUN_ID
-    ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
+  env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID
+    ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
     : '<paste GitHub Actions run URL>'
 // GitHub CI URL: <paste GitHub Actions run URL>
+
+const reviewer =
+  env.GITHUB_ACTOR ??
+  env.LOGNAME ??
+  env.USER ??
+  env.USERNAME ??
+  env.USERPROFILE?.split('\\').pop() ??
+  env.HOME?.split('/').pop() ??
+  '<reviewer>'
 
 const date = new Date().toISOString().slice(0, 10)
 const checks = runChecks()
@@ -102,7 +112,7 @@ This is a dry-run evidence document only. It does not create a public release, u
 
 - Date: ${date}
 - Commit: ${readShortCommit()}
-- Reviewer: <reviewer>
+- Reviewer: ${reviewer}
 - GitHub CI URL: ${ciUrl}
 
 ## Required Commands

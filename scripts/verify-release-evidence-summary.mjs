@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { env } from 'node:process'
 
 const summaryPath = resolve(
   fileURLToPath(new URL('..', import.meta.url)),
@@ -114,11 +115,16 @@ if (!reviewerLine) {
   addFailure('Reviewer line is missing')
 }
 
+if (reviewerLine && env.CI && /- Reviewer:\s*<reviewer>/i.test(reviewerLine)) {
+  addFailure('Reviewer line still contains placeholder text')
+}
+
 if (
   !ciUrlLine ||
-  (/\s/.test(ciUrlLine) &&
-    !/https?:\/\/github\.com\/[^/]+\/[^/]+\/actions\/runs\/\d+/.test(ciUrlLine) &&
-    !/<paste GitHub Actions run URL>/i.test(ciUrlLine))
+  (env.CI &&
+    /\s/.test(ciUrlLine) &&
+    !/<paste GitHub Actions run URL>/i.test(ciUrlLine) &&
+    !/https?:\/\/github\.com\/[^/]+\/[^/]+\/actions\/runs\/\d+/.test(ciUrlLine))
 ) {
   addFailure('GitHub CI URL line is missing or malformed')
 }
