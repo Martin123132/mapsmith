@@ -69,6 +69,10 @@ if (!packageData.scripts?.check?.includes('npm run verify:export-names')) {
   failures.push('package.json check script must include verify:export-names')
 }
 
+if (!packageData.scripts?.check?.includes('npm run verify:draft-recovery')) {
+  failures.push('package.json check script must include verify:draft-recovery')
+}
+
 if (!packageData.scripts?.['verify:snap-grid']?.includes('scripts/verify-snap-grid.ts')) {
   failures.push('package.json must keep verify:snap-grid alias')
 }

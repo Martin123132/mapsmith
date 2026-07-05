@@ -32,12 +32,17 @@ import './App.css'
 import {
   BOARD_FILE_TYPE,
   BOARD_VERSION,
-  isBoard,
   sanitizeBoardForImport,
   parseBoardFileText,
   serializeBoardFile,
 } from './boardFile'
 import type { Board, Connector, DiagramNode, PortName, ShapeKind } from './boardFile'
+import {
+  AUTOSAVE_KEY,
+  createBoardDraftRecord,
+  parseBoardDraft,
+  type BoardDraftRecord,
+} from './draftStorage'
 import { createConnectorPath, getConnectorLabelPoint } from './connectorRouting.js'
 import { createSvgExport } from './svgExport'
 import {
@@ -71,8 +76,6 @@ import {
 } from './snapGrid'
 
 const boardName = 'Mapsmith demo board'
-const AUTOSAVE_KEY = 'mapsmith-board-draft-v1'
-const AUTOSAVE_VERSION = 1
 const ONBOARDING_TIP_KEY = 'mapsmith-onboarding-tip-dismissed-v1'
 const DOWNLOAD_QA_ATTRIBUTE = 'data-mapsmith-download-qa-records'
 const DOWNLOAD_QA_STORAGE_KEY = 'mapsmith-download-qa-records'
@@ -1018,13 +1021,6 @@ const initialView: View = { x: -365, y: -270, zoom: 1 }
 const createId = (prefix: string) =>
   `${prefix}-${Math.random().toString(36).slice(2, 8)}-${Date.now().toString(36)}`
 
-type BoardDraftRecord = {
-  type: 'mapsmith-board-draft'
-  version: typeof AUTOSAVE_VERSION
-  savedAt: number
-  board: Board
-}
-
 type AutosaveState = {
   hasDraft: boolean
   savedAt: number | null
@@ -1064,27 +1060,6 @@ const isTextFieldTarget = (target: EventTarget | null) =>
 
 type AnyKeyboardEvent = KeyboardEvent | ReactKeyboardEvent<SVGSVGElement>
 
-const isBoardDraftRecord = (value: unknown): value is BoardDraftRecord => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return false
-  }
-
-  const candidate = value as {
-    type?: unknown
-    version?: unknown
-    savedAt?: unknown
-    board?: unknown
-  }
-
-  return (
-    candidate.type === 'mapsmith-board-draft' &&
-    candidate.version === AUTOSAVE_VERSION &&
-    typeof candidate.savedAt === 'number' &&
-    Number.isFinite(candidate.savedAt) &&
-    isBoard(candidate.board)
-  )
-}
-
 const loadBoardDraft = (): BoardDraftRecord | null => {
   if (typeof window === 'undefined' || !window.localStorage) {
     return null
@@ -1096,8 +1071,7 @@ const loadBoardDraft = (): BoardDraftRecord | null => {
       return null
     }
 
-    const parsed: unknown = JSON.parse(raw)
-    return isBoardDraftRecord(parsed) ? parsed : null
+    return parseBoardDraft(raw)
   } catch {
     return null
   }
@@ -1714,12 +1688,7 @@ function App() {
     }
 
     try {
-      const draft: BoardDraftRecord = {
-        type: 'mapsmith-board-draft',
-        version: AUTOSAVE_VERSION,
-        savedAt: Date.now(),
-        board: normalizeBoard(nextBoard),
-      }
+      const draft = createBoardDraftRecord(normalizeBoard(nextBoard))
 
       window.localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(draft))
       setAutosaveState({ hasDraft: true, savedAt: draft.savedAt, error: '' })
