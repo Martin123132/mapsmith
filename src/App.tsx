@@ -1409,8 +1409,12 @@ function App() {
   const [view, setView] = useState<View>(initialView)
   const [tool, setTool] = useState<Tool>('select')
   const [selectedId, setSelectedId] = useState<string>(initialDraft?.board.nodes[0]?.id ?? 'local-first')
+  const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>(() =>
+    initialDraft?.board.nodes[0]?.id ? [initialDraft.board.nodes[0].id] : [],
+  )
   const [selectedConnectorId, setSelectedConnectorId] = useState<string>('')
-  const [clipboardNode, setClipboardNode] = useState<DiagramNode | null>(null)
+  const [clipboardNodes, setClipboardNodes] = useState<DiagramNode[]>([])
+  const [clipboardConnectors, setClipboardConnectors] = useState<Connector[]>([])
   const [connectorStartId, setConnectorStartId] = useState<string | null>(null)
   const [connectorTargetId, setConnectorTargetId] = useState<string | null>(null)
   const [connectorPreviewPoint, setConnectorPreviewPoint] = useState<Point | null>(null)
@@ -1451,6 +1455,19 @@ function App() {
   const autosaveInitializedRef = useRef(false)
   const autosaveTimerRef = useRef<number | null>(null)
   const pasteOffsetRef = useRef(0)
+
+  const setSelectionIds = useCallback((nextIds: string[]) => {
+    const next = Array.from(new Set(nextIds.filter((id) => Boolean(id))))
+    setSelectedNodeIds(next)
+    setSelectedId(next[0] ?? '')
+  }, [])
+
+  const setSingleSelection = useCallback(
+    (nextId: string) => {
+      setSelectionIds(nextId ? [nextId] : [])
+    },
+    [setSelectionIds],
+  )
 
   const setActiveTool = useCallback((nextTool: Tool) => {
     setTool(nextTool)
@@ -1502,6 +1519,10 @@ function App() {
   const elementCount = board.nodes.length + board.connectors.length
   const snapModeLabel = snapToGrid ? `${SNAP_SIZE}px grid` : 'Free'
   const shortcutHint = useMemo(() => {
+    if (selectedNodeIds.length > 1) {
+      return 'Selection shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize selected node, Ctrl/Cmd+C/V copy/paste selected nodes, +/- zoom, Ctrl/Cmd+0 reset. Zoom toolbar available on canvas.'
+    }
+
     if (selectedConnector) {
       return 'Connector shortcuts: arrows move label, Shift+arrows=10px, N/E/S/W set source port, Shift+N/E/S/W set target port, L toggles label, Ctrl/Cmd+C/V copy/paste nodes, 0 resets offset'
     }
@@ -1515,7 +1536,7 @@ function App() {
     }
 
     return 'Press ? for keyboard shortcuts. Press 1-7 to switch tools. Press Tab to cycle selection, Shift+Tab previous, or use canvas zoom controls.'
-  }, [selectedConnector, selectedNode, showShortcuts])
+  }, [selectedConnector, selectedNode, selectedNodeIds.length, showShortcuts])
   const selectedIndex = useMemo(() => {
     if (selectedConnector) {
       return selectableItems.findIndex(
@@ -1763,11 +1784,16 @@ function App() {
   )
 
   const syncSelectionWithBoard = useCallback((nextBoard: Board) => {
-    setSelectedId((currentSelectedId) =>
-      nextBoard.nodes.some((node) => node.id === currentSelectedId)
-        ? currentSelectedId
-        : nextBoard.nodes[0]?.id ?? '',
-    )
+    setSelectedNodeIds((currentSelectedIds) => {
+      const nextSelection = currentSelectedIds.filter((nodeId) =>
+        nextBoard.nodes.some((node) => node.id === nodeId),
+      )
+      const fallbackSelection = nextBoard.nodes[0]?.id ? [nextBoard.nodes[0].id] : []
+      const finalSelection = nextSelection.length > 0 ? nextSelection : fallbackSelection
+
+      setSelectedId(finalSelection[0] ?? '')
+      return finalSelection
+    })
 
     setSelectedConnectorId((currentConnectorId) =>
       nextBoard.connectors.some((connector) => connector.id === currentConnectorId)
@@ -1911,10 +1937,10 @@ function App() {
       const next = selectableItems[nextIndex]
 
       if (next.kind === 'node') {
-        setSelectedId(next.id)
+        setSingleSelection(next.id)
         setSelectedConnectorId('')
       } else {
-        setSelectedId('')
+        setSelectionIds([])
         setSelectedConnectorId(next.id)
       }
       setConnectorStartId(null)
@@ -1922,7 +1948,7 @@ function App() {
       setConnectorPreviewPoint(null)
       reportSelection(next, nextIndex)
     },
-    [reportSelection, selectableItems, selectedConnectorId, selectedId],
+    [reportSelection, selectableItems, selectedConnectorId, selectedId, setSelectionIds, setSingleSelection],
   )
 
   const canUndo = history.length > 1
@@ -2032,28 +2058,39 @@ function App() {
     [selectedConnectorId, updateBoard],
   )
 
-  const removeNode = useCallback(
-    (nodeId: string) => {
-      updateBoard(
-        (current) => ({
-          ...current,
-          nodes: current.nodes.filter((node) => node.id !== nodeId),
-          connectors: current.connectors.filter(
-            (connector) => connector.from !== nodeId && connector.to !== nodeId,
-          ),
-        }),
-        'Node deleted',
-      )
-      if (selectedId === nodeId) {
-        setSelectedId('')
-      }
-      setSelectedConnectorId('')
-      setConnectorStartId(null)
-      setConnectorTargetId(null)
-      setConnectorPreviewPoint(null)
-    },
-    [selectedId, updateBoard],
-  )
+  const removeSelectedNodes = useCallback(() => {
+    const selectedIdsForDeletion = selectedNodeIds.filter((nodeId) => Boolean(nodeId))
+    if (selectedIdsForDeletion.length === 0) {
+      return
+    }
+
+    const selectedIdSet = new Set(selectedIdsForDeletion)
+
+    updateBoard(
+      (current) => ({
+        ...current,
+        nodes: current.nodes.filter((node) => !selectedIdSet.has(node.id)),
+        connectors: current.connectors.filter(
+          (connector) => !selectedIdSet.has(connector.from) && !selectedIdSet.has(connector.to),
+        ),
+      }),
+      selectedIdsForDeletion.length === 1 ? 'Node deleted' : `${selectedIdsForDeletion.length} nodes deleted`,
+    )
+
+    setSelectionIds([])
+    setSelectedConnectorId('')
+    setConnectorStartId(null)
+    setConnectorTargetId(null)
+    setConnectorPreviewPoint(null)
+  }, [
+    selectedNodeIds,
+    setSelectionIds,
+    setSelectedConnectorId,
+    setConnectorStartId,
+    setConnectorTargetId,
+    setConnectorPreviewPoint,
+    updateBoard,
+  ])
 
   const screenToWorld = useCallback(
     (clientX: number, clientY: number) => {
@@ -2081,51 +2118,115 @@ function App() {
     return screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2)
   }, [screenToWorld])
 
-  const copySelectedNode = useCallback(() => {
-    if (!selectedNode) {
+  const selectionNodeIds = useMemo(() => (selectedNodeIds.length > 0 ? selectedNodeIds : [selectedId]), [
+    selectedId,
+    selectedNodeIds,
+  ])
+
+  const copySelectedNodes = useCallback(() => {
+    const nodeIds = selectionNodeIds.filter((nodeId) =>
+      board.nodes.some((node) => node.id === nodeId),
+    )
+    if (nodeIds.length === 0) {
       setStatus('Nothing selected to copy')
       return
     }
 
-    setClipboardNode(selectedNode)
-    setStatus(`Copied node ${selectedNode.text} to local clipboard`)
-    pasteOffsetRef.current = 0
-  }, [selectedNode])
+    const sourceNodes = board.nodes.filter((node) => nodeIds.includes(node.id))
+    const sourceNodeIds = new Set(nodeIds)
+    const sourceConnectors = board.connectors.filter(
+      (connector) => sourceNodeIds.has(connector.from) && sourceNodeIds.has(connector.to),
+    )
 
-  const pasteClipboardNode = useCallback(() => {
-    if (!clipboardNode) {
+    setClipboardNodes(sourceNodes)
+    setClipboardConnectors(sourceConnectors)
+    setStatus(
+      `Copied ${sourceNodes.length} node${sourceNodes.length === 1 ? '' : 's'}` +
+        (sourceConnectors.length > 0 ? ` and ${sourceConnectors.length} connector${sourceConnectors.length === 1 ? '' : 's'}` : '') +
+        ' to local clipboard',
+    )
+    pasteOffsetRef.current = 0
+  }, [board.connectors, board.nodes, selectionNodeIds])
+
+  const getSelectionBoundsCenter = useCallback((nodes: DiagramNode[]) => {
+    if (nodes.length === 0) {
+      return { x: 0, y: 0 }
+    }
+
+    const bounds = getBounds(nodes)
+    return {
+      x: bounds.x + bounds.width / 2,
+      y: bounds.y + bounds.height / 2,
+    }
+  }, [])
+
+  const pasteClipboardNodes = useCallback(() => {
+    if (clipboardNodes.length === 0) {
       setStatus('Clipboard is empty')
       return
     }
 
+    const sourceCenter = getSelectionBoundsCenter(clipboardNodes)
     const center = getCanvasCenterWorld()
-    const offset = pasteOffsetRef.current * 24
+    const baseOffset = pasteOffsetRef.current * 24
     pasteOffsetRef.current += 1
 
-    const pastedNode: DiagramNode = {
-      ...clipboardNode,
-      id: createId('node'),
-      x: center.x + offset,
-      y: center.y + offset,
-    }
+    const nodeIdMap = new Map<string, string>()
+    const pastedNodes: DiagramNode[] = clipboardNodes.map((node) => {
+      const nextId = createId('node')
+      nodeIdMap.set(node.id, nextId)
+
+      return {
+        ...node,
+        id: nextId,
+        x: node.x - sourceCenter.x + center.x + baseOffset,
+        y: node.y - sourceCenter.y + center.y + baseOffset,
+      }
+    })
+    const pastedNodeIds = pastedNodes.map((node) => node.id)
+    const pastedConnectors: Connector[] = clipboardConnectors
+      .map((connector) => {
+        const mappedFrom = nodeIdMap.get(connector.from)
+        const mappedTo = nodeIdMap.get(connector.to)
+        if (!mappedFrom || !mappedTo) {
+          return null
+        }
+
+        return {
+          ...connector,
+          id: createId('connector'),
+          from: mappedFrom,
+          to: mappedTo,
+        }
+      })
+      .filter((connector): connector is Connector => connector !== null)
 
     updateBoard(
       (current) => ({
         ...current,
-        nodes: [...current.nodes, pastedNode],
+        nodes: [...current.nodes, ...pastedNodes],
+        connectors: [...current.connectors, ...pastedConnectors],
       }),
-      'Node pasted',
+      'Nodes and connectors pasted',
     )
 
-    setSelectedId(pastedNode.id)
+    setSelectionIds(pastedNodeIds)
     setSelectedConnectorId('')
     setConnectorStartId(null)
     setConnectorTargetId(null)
     setConnectorPreviewPoint(null)
-    setStatus(`Pasted node ${pastedNode.text}`)
+    setStatus(
+      `Pasted ${pastedNodes.length} node${pastedNodes.length === 1 ? '' : 's'}` +
+        (pastedConnectors.length > 0
+          ? ` and ${pastedConnectors.length} connector${pastedConnectors.length === 1 ? '' : 's'}`
+          : ''),
+    )
   }, [
-    clipboardNode,
+    clipboardConnectors,
+    clipboardNodes,
     getCanvasCenterWorld,
+    getSelectionBoundsCenter,
+    setSelectionIds,
     setConnectorStartId,
     setConnectorTargetId,
     setConnectorPreviewPoint,
@@ -2327,19 +2428,19 @@ function App() {
           }),
           `${tool[0].toUpperCase()}${tool.slice(1)} added`,
         )
-        setSelectedId(node.id)
+        setSingleSelection(node.id)
         setSelectedConnectorId('')
         setTool('select')
         return
       }
 
-      setSelectedId('')
+      setSelectionIds([])
       setSelectedConnectorId('')
       setConnectorStartId(null)
       setConnectorTargetId(null)
       setConnectorPreviewPoint(null)
     },
-    [screenToWorld, setActiveDragState, snapToGrid, tool, updateBoard, view],
+    [screenToWorld, setActiveDragState, setSelectionIds, setSingleSelection, snapToGrid, tool, updateBoard, view],
   )
 
   const handleNodePointerDown = useCallback(
@@ -2352,7 +2453,7 @@ function App() {
           setConnectorStartId(node.id)
           setConnectorTargetId(null)
           setConnectorPreviewPoint(centerOf(node))
-          setSelectedId(node.id)
+          setSingleSelection(node.id)
           setSelectedConnectorId('')
           setStatus('Pick target node')
           return
@@ -2372,7 +2473,7 @@ function App() {
             }),
             'Connector added',
           )
-          setSelectedId(node.id)
+          setSingleSelection(node.id)
           setSelectedConnectorId('')
           setConnectorStartId(null)
           setConnectorTargetId(null)
@@ -2386,7 +2487,19 @@ function App() {
         return
       }
 
-      setSelectedId(node.id)
+      if (event.shiftKey) {
+        setSelectedNodeIds((current) => {
+          const hasSelection = current.includes(node.id)
+          const nextSelection = hasSelection
+            ? current.filter((candidateId) => candidateId !== node.id)
+            : [...current, node.id]
+          setSelectedId(nextSelection[0] ?? '')
+          return nextSelection
+        })
+      } else {
+        setSingleSelection(node.id)
+      }
+
       setSelectedConnectorId('')
       setConnectorStartId(null)
       setConnectorTargetId(null)
@@ -2410,6 +2523,8 @@ function App() {
       connectorStartId,
       nodeMap,
       screenToWorld,
+      setSelectedNodeIds,
+      setSingleSelection,
       setActiveDragState,
       tool,
       reportSelection,
@@ -2421,7 +2536,7 @@ function App() {
   const handleResizePointerDown = useCallback(
     (event: ReactPointerEvent<SVGCircleElement>, node: DiagramNode, handle: ResizeHandle) => {
       event.stopPropagation()
-      setSelectedId(node.id)
+      setSingleSelection(node.id)
       setSelectedConnectorId('')
       setConnectorStartId(null)
       setConnectorTargetId(null)
@@ -2438,13 +2553,13 @@ function App() {
       })
       setStatus('Resizing node')
     },
-    [screenToWorld, setActiveDragState],
+    [screenToWorld, setActiveDragState, setSingleSelection],
   )
 
   const handleConnectorPointerDown = useCallback(
     (event: ReactPointerEvent<SVGGElement>, connector: Connector) => {
       event.stopPropagation()
-      setSelectedId('')
+      setSelectionIds([])
       setSelectedConnectorId(connector.id)
       setConnectorStartId(null)
       setConnectorTargetId(null)
@@ -2456,7 +2571,7 @@ function App() {
       )
       canvasRef.current?.focus()
     },
-    [selectableItems, reportSelection],
+    [selectableItems, reportSelection, setSelectionIds],
   )
 
   const handlePointerMove = useCallback(
@@ -2800,13 +2915,13 @@ function App() {
 
       if (isFileShortcut && fileKey === 'c' && !event.shiftKey && !event.altKey) {
         event.preventDefault()
-        copySelectedNode()
+        copySelectedNodes()
         return
       }
 
       if (isFileShortcut && fileKey === 'v' && !event.shiftKey && !event.altKey) {
         event.preventDefault()
-        pasteClipboardNode()
+        pasteClipboardNodes()
         return
       }
 
@@ -2864,7 +2979,7 @@ function App() {
           return
         }
 
-        setSelectedId('')
+        setSelectionIds([])
         setSelectedConnectorId('')
         setConnectorStartId(null)
         setConnectorTargetId(null)
@@ -2880,9 +2995,9 @@ function App() {
           return
         }
 
-        if (selectedNode) {
+        if (selectedNodeIds.length > 0) {
           event.preventDefault()
-          removeNode(selectedNode.id)
+          removeSelectedNodes()
         }
         return
       }
@@ -2998,9 +3113,10 @@ function App() {
       redo,
       cycleSelection,
       removeConnector,
-      removeNode,
+      removeSelectedNodes,
       saveBoard,
       selectedConnector,
+      selectedNodeIds,
       updateSelectedConnectorPort,
       selectedNode,
       setZoomByStep,
@@ -3010,8 +3126,9 @@ function App() {
       showShortcuts,
       setActiveTool,
       dismissOnboardingTip,
-      copySelectedNode,
-      pasteClipboardNode,
+      copySelectedNodes,
+      pasteClipboardNodes,
+      setSelectionIds,
     ],
   )
 
@@ -3568,14 +3685,14 @@ function App() {
                   key={node.id}
                   isConnectorStart={connectorStartId === node.id}
                   isConnectorTarget={connectorTargetId === node.id}
-                  isSelected={selectedId === node.id}
+                  isSelected={selectedNodeIds.includes(node.id)}
                   node={node}
                   showConnectorPorts={tool === 'connector'}
                   activeSourcePort={connectorStartId === node.id ? connectorPreview?.fromPort : undefined}
                   activeTargetPort={connectorTargetId === node.id ? connectorPreview?.toPort : undefined}
                   onPointerDown={handleNodePointerDown}
                   onResizePointerDown={handleResizePointerDown}
-                  onSelect={setSelectedId}
+                  onSelect={setSingleSelection}
                 />
               ))}
             </g>
