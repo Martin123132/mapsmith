@@ -103,4 +103,4 @@ npm run verify:public
 npm run verify:snap-grid
 ```
 
-Rendered browser QA is documented in [RENDERED_QA.md](RENDERED_QA.md). Local screenshots and logs should stay under `D:\Codex\revenge-tour\mapsmith\node_modules\.tmp\rendered-qa` on this machine.
+Rendered browser QA is documented in [RENDERED_QA.md](RENDERED_QA.md). Local screenshots and logs should stay under `node_modules/.tmp/rendered-qa` in this repository.

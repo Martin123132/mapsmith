@@ -235,7 +235,7 @@ requireIncludes('docs/RELEASE_CHECKLIST.md', files.releaseChecklist, [
 requireIncludes('docs/RENDERED_QA.md', files.renderedQa, [
   'Rendered QA',
   'app loads -> first meaningful editor screen renders -> primary visible controls respond without runtime errors',
-  'D:\\Codex\\revenge-tour\\mapsmith\\node_modules\\.tmp\\rendered-qa',
+  'node_modules/.tmp/rendered-qa',
   '?qa-downloads',
   'data-mapsmith-download-qa-records',
   'mapsmith-download-qa-records',

@@ -2,7 +2,7 @@
 
 Use this when checking Mapsmith as a browser product, especially before release prep or after layout, toolbar, canvas, import/export, or shortcut changes.
 
-Keep temporary screenshots and logs under `D:\Codex\revenge-tour\mapsmith\node_modules\.tmp\rendered-qa` on this machine. Do not commit those artifacts unless a future release process explicitly asks for sanitized public assets.
+Keep temporary screenshots and logs under `node_modules/.tmp/rendered-qa` in this repository on this machine. Do not commit those artifacts unless a future release process explicitly asks for sanitized public assets.
 
 ## Target Flow
 
@@ -52,7 +52,7 @@ Capture screenshots for:
 For local QA on this machine, save them under:
 
 ```text
-D:\Codex\revenge-tour\mapsmith\node_modules\.tmp\rendered-qa
+node_modules/.tmp/rendered-qa
 ```
 
 ## Current Manual Evidence
