@@ -1520,7 +1520,7 @@ function App() {
   const snapModeLabel = snapToGrid ? `${SNAP_SIZE}px grid` : 'Free'
   const shortcutHint = useMemo(() => {
     if (selectedNodeIds.length > 1) {
-      return 'Selection shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize selected node, Ctrl/Cmd+C/V copy/paste selected nodes, +/- zoom, Ctrl/Cmd+0 reset. Zoom toolbar available on canvas.'
+      return 'Selection shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize selected nodes, Ctrl/Cmd+C/V copy/paste selected nodes, +/- zoom, Ctrl/Cmd+0 reset. Zoom toolbar available on canvas.'
     }
 
     if (selectedConnector) {
@@ -3072,7 +3072,8 @@ function App() {
         return
       }
 
-      if (!selectedNode) {
+      const selectedNodeIdsForNudge = selectedNodeIds.length > 0 ? selectedNodeIds : selectedId ? [selectedId] : []
+      if (selectedNodeIdsForNudge.length === 0) {
         return
       }
 
@@ -3088,7 +3089,7 @@ function App() {
         (current) => ({
           ...current,
           nodes: current.nodes.map((node) => {
-            if (node.id !== selectedNode.id) {
+            if (!selectedNodeIdsForNudge.includes(node.id)) {
               return node
             }
 
@@ -3116,9 +3117,9 @@ function App() {
       removeSelectedNodes,
       saveBoard,
       selectedConnector,
+      selectedId,
       selectedNodeIds,
       updateSelectedConnectorPort,
-      selectedNode,
       setZoomByStep,
       resetViewZoom,
       undo,
