@@ -90,6 +90,9 @@ type DragState =
       id: string
       offsetX: number
       offsetY: number
+      nodeIds: string[]
+      nodeStartPositions: Array<{ id: string; x: number; y: number }>
+      startPoint: Point
     }
   | {
       mode: 'resize'
@@ -2447,6 +2450,20 @@ function App() {
     (event: ReactPointerEvent<SVGGElement>, node: DiagramNode) => {
       event.stopPropagation()
       const point = screenToWorld(event.clientX, event.clientY)
+      const nextSelectionForDrag = (() => {
+        const baseSelection = selectedNodeIds.length > 0 ? [...selectedNodeIds] : [node.id]
+        if (!event.shiftKey) {
+          return baseSelection.includes(node.id) ? baseSelection : [...baseSelection, node.id]
+        }
+
+        const hasSelection = baseSelection.includes(node.id)
+        const nextSelection = hasSelection
+          ? baseSelection.filter((candidateId) => candidateId !== node.id)
+          : [...baseSelection, node.id]
+
+        return nextSelection.length > 0 ? nextSelection : [node.id]
+      })()
+      const uniqueSelectionForDrag = Array.from(new Set(nextSelectionForDrag))
 
       if (tool === 'connector') {
         if (!connectorStartId) {
@@ -2516,6 +2533,17 @@ function App() {
         id: node.id,
         offsetX: point.x - node.x,
         offsetY: point.y - node.y,
+        nodeIds: uniqueSelectionForDrag,
+        nodeStartPositions: uniqueSelectionForDrag
+          .map((nodeId) => {
+            const selectedNode = nodeMap.get(nodeId)
+            if (!selectedNode) {
+              return null
+            }
+            return { id: nodeId, x: selectedNode.x, y: selectedNode.y }
+          })
+          .filter((entry): entry is { id: string; x: number; y: number } => Boolean(entry)),
+        startPoint: point,
       })
       setStatus('Selected node')
     },
@@ -2530,6 +2558,7 @@ function App() {
       reportSelection,
       selectableItems,
       updateBoard,
+      selectedNodeIds,
     ],
   )
 
@@ -2638,20 +2667,40 @@ function App() {
         x: point.x - activeDragState.offsetX,
         y: point.y - activeDragState.offsetY,
       }
-      const position = isSnapEnabled ? snapPoint(rawPosition) : rawPosition
+      const activeNodeStartPositions = new Map(
+        activeDragState.nodeStartPositions.map((entry) => [entry.id, entry]),
+      )
+      const delta = {
+        x: rawPosition.x - activeDragState.startPoint.x,
+        y: rawPosition.y - activeDragState.startPoint.y,
+      }
+      const selectionNodeIds = activeDragState.nodeIds
       hasDraggedRef.current = true
       let nextBoard: Board | null = null
       setBoard((current) => {
         nextBoard = {
           ...current,
           nodes: current.nodes.map((node) =>
-            node.id === activeDragState.id
-              ? {
-                  ...node,
-                  x: position.x,
-                  y: position.y,
+            !selectionNodeIds.includes(node.id)
+              ? node
+              : (() => {
+                const start = activeNodeStartPositions.get(node.id)
+                if (!start) {
+                  return node
                 }
-              : node,
+
+                const nextPosition = {
+                  x: start.x + delta.x,
+                  y: start.y + delta.y,
+                }
+                const snappedPosition = isSnapEnabled ? snapPoint(nextPosition) : nextPosition
+
+                return {
+                  ...node,
+                  x: snappedPosition.x,
+                  y: snappedPosition.y,
+                }
+              })(),
           ),
         }
         return nextBoard
@@ -2660,7 +2709,15 @@ function App() {
         syncUnsavedState(nextBoard)
       }
       setLastChanged(nowLabel())
-      setStatus(isSnapEnabled ? 'Moving node on grid' : 'Moving node')
+      setStatus(
+        selectionNodeIds.length > 1
+          ? isSnapEnabled
+            ? 'Moving nodes on grid'
+            : 'Moving nodes'
+          : isSnapEnabled
+            ? 'Moving node on grid'
+            : 'Moving node',
+      )
     },
     [board.nodes, connectorStartId, screenToWorld, syncUnsavedState, tool],
   )
@@ -2680,15 +2737,22 @@ function App() {
           : current,
       )
     } else if (activeDragState?.mode === 'node' && hasDraggedRef.current) {
-      recordBoardSnapshot('Moved node', dragStartBoardRef.current, (current) =>
+      const movedNodeCount = activeDragState?.nodeIds.length ?? 0
+      recordBoardSnapshot(
+        movedNodeCount > 1 ? 'Moved nodes' : 'Moved node',
+        dragStartBoardRef.current,
+        (current) =>
         shouldSnapOnPointerUp
           ? {
               ...current,
-              nodes: current.nodes.map((node) =>
-                node.id === activeDragState.id ? snapNodePosition(node) : node,
-              ),
+              nodes: current.nodes.map((node) => {
+                if (!activeDragState.nodeIds.includes(node.id)) {
+                  return node
+                }
+                return snapNodePosition(node)
+              }),
             }
-          : current,
+                : current,
       )
     } else if (activeDragState?.mode === 'pan' && hasDraggedRef.current) {
       setStatus('Board panned')
