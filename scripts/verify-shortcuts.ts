@@ -110,6 +110,7 @@ for (const blocked of forbidden) {
 const appText = await readFile('src/App.tsx', 'utf8')
 const requiredShortcutText = [
   '<dt>Nudge Node</dt>',
+  '<dt>Tools</dt>',
   '<dt>Nudge Connector Label</dt>',
   '<dt>Toggle Connector Label</dt>',
   '<dt>Reset Connector Label</dt>',
@@ -132,6 +133,7 @@ const requiredShortcutText = [
   'Ctrl/Cmd',
   'Ctrl/Cmd + Shift',
   'Press ? for keyboard shortcuts',
+  'Press 1–7 to switch tools',
   'N/E/S/W set source port',
   'Shift+N/E/S/W set target port',
   'Shift+N',

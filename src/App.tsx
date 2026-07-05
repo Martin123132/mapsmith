@@ -126,6 +126,13 @@ type SelectableBoardItem = {
   id: string
 }
 
+type ToolDefinition = {
+  icon: typeof MousePointer2
+  label: string
+  tool: Tool
+  shortcut: string
+}
+
 const portLabels: Record<PortName, string> = {
   north: 'North',
   east: 'East',
@@ -141,19 +148,32 @@ const importHelp = {
 
 const portNames: PortName[] = ['north', 'east', 'south', 'west']
 
-const tools: Array<{
-  icon: typeof MousePointer2
-  label: string
-  tool: Tool
-}> = [
-  { icon: MousePointer2, label: 'Select', tool: 'select' },
-  { icon: Move, label: 'Pan', tool: 'pan' },
-  { icon: Square, label: 'Rectangle', tool: 'rectangle' },
-  { icon: Diamond, label: 'Diamond', tool: 'diamond' },
-  { icon: Circle, label: 'Ellipse', tool: 'ellipse' },
-  { icon: Type, label: 'Text', tool: 'text' },
-  { icon: Waypoints, label: 'Connector', tool: 'connector' },
+const tools: ToolDefinition[] = [
+  { icon: MousePointer2, label: 'Select', tool: 'select', shortcut: '1' },
+  { icon: Move, label: 'Pan', tool: 'pan', shortcut: '2' },
+  { icon: Square, label: 'Rectangle', tool: 'rectangle', shortcut: '3' },
+  { icon: Diamond, label: 'Diamond', tool: 'diamond', shortcut: '4' },
+  { icon: Circle, label: 'Ellipse', tool: 'ellipse', shortcut: '5' },
+  { icon: Type, label: 'Text', tool: 'text', shortcut: '6' },
+  { icon: Waypoints, label: 'Connector', tool: 'connector', shortcut: '7' },
 ]
+
+const toolShortcutByCode: Record<string, Tool> = {
+  Digit1: 'select',
+  Digit2: 'pan',
+  Digit3: 'rectangle',
+  Digit4: 'diamond',
+  Digit5: 'ellipse',
+  Digit6: 'text',
+  Digit7: 'connector',
+  Numpad1: 'select',
+  Numpad2: 'pan',
+  Numpad3: 'rectangle',
+  Numpad4: 'diamond',
+  Numpad5: 'ellipse',
+  Numpad6: 'text',
+  Numpad7: 'connector',
+}
 
 type TemplateId =
   | 'demo'
@@ -1418,6 +1438,13 @@ function App() {
   const autosaveInitializedRef = useRef(false)
   const autosaveTimerRef = useRef<number | null>(null)
 
+  const setActiveTool = useCallback((nextTool: Tool) => {
+    setTool(nextTool)
+    setConnectorStartId(null)
+    setConnectorTargetId(null)
+    setConnectorPreviewPoint(null)
+  }, [])
+
   const setSavedBoardCheckpoint = useCallback((nextBoard: Board) => {
     lastSavedBoardRef.current = boardSnapshot(normalizeBoard(nextBoard))
     setHasUnsavedChanges(false)
@@ -1459,7 +1486,7 @@ function App() {
       return 'Shortcut panel open: press ? again to close'
     }
 
-    return 'Press ? for keyboard shortcuts. Press Tab to cycle selection, Shift+Tab previous, or use canvas zoom controls.'
+    return 'Press ? for keyboard shortcuts. Press 1–7 to switch tools. Press Tab to cycle selection, Shift+Tab previous, or use canvas zoom controls.'
   }, [selectedConnector, selectedNode, showShortcuts])
   const selectedIndex = useMemo(() => {
     if (selectedConnector) {
@@ -2632,6 +2659,21 @@ function App() {
       const isFileShortcut = event.metaKey || event.ctrlKey
       const fileKey = event.key.toLowerCase()
 
+      const toolShortcut = event.code ? toolShortcutByCode[event.code] : undefined
+      if (
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.shiftKey &&
+        !event.altKey &&
+        toolShortcut
+      ) {
+        event.preventDefault()
+        setActiveTool(toolShortcut)
+        const toolLabel = tools.find((candidate) => candidate.tool === toolShortcut)?.label ?? 'Tool'
+        setStatus(`${toolLabel} tool selected`)
+        return
+      }
+
       if (isFileShortcut && fileKey === 's') {
         event.preventDefault()
         saveBoard()
@@ -2857,6 +2899,7 @@ function App() {
       undo,
       updateBoard,
       showShortcuts,
+      setActiveTool,
     ],
   )
 
@@ -3237,18 +3280,13 @@ function App() {
 
         <section className="canvas-stage" aria-label="Diagram canvas">
           <div className="native-toolbar" aria-label="Canvas tools">
-            {tools.map(({ icon: Icon, label, tool: nextTool }) => (
+            {tools.map(({ icon: Icon, label, tool: nextTool, shortcut }) => (
               <button
                 key={nextTool}
                 aria-pressed={tool === nextTool}
-                title={label}
+                title={`${label} (${shortcut})`}
                 type="button"
-                onClick={() => {
-                  setTool(nextTool)
-                  setConnectorStartId(null)
-                  setConnectorTargetId(null)
-                  setConnectorPreviewPoint(null)
-                }}
+                onClick={() => setActiveTool(nextTool)}
               >
                 <Icon size={17} />
               </button>
@@ -3483,6 +3521,25 @@ function App() {
                     <span>next</span>
                     <kbd>Shift</kbd>
                     <span>+Tab previous</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tools</dt>
+                  <dd>
+                    <kbd>1</kbd>
+                    <span>Select</span>
+                    <kbd>2</kbd>
+                    <span>Pan</span>
+                    <kbd>3</kbd>
+                    <span>Rectangle</span>
+                    <kbd>4</kbd>
+                    <span>Diamond</span>
+                    <kbd>5</kbd>
+                    <span>Ellipse</span>
+                    <kbd>6</kbd>
+                    <span>Text</span>
+                    <kbd>7</kbd>
+                    <span>Connector</span>
                   </dd>
                 </div>
                 <div>
