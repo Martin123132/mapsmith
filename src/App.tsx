@@ -60,6 +60,7 @@ import {
 } from './exportNaming'
 import { resolveDraggedNodePositions } from './dragMovement'
 import { resolveNodeDragSelection } from './dragSelection'
+import { fitViewportToBounds } from './viewport'
 import {
   SNAP_SIZE,
   getMinNodeSize,
@@ -1514,22 +1515,22 @@ function App() {
   const snapModeLabel = snapToGrid ? `${SNAP_SIZE}px grid` : 'Free'
   const shortcutHint = useMemo(() => {
     if (selectedNodeIds.length > 1) {
-      return 'Selection shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize selected nodes, Ctrl/Cmd+C/V copy/paste selected nodes, +/- zoom, Ctrl/Cmd+0 reset. Zoom toolbar available on canvas.'
+      return 'Selection shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize selected nodes, Ctrl/Cmd+C/V copy/paste selected nodes, +/- zoom, Ctrl/Cmd+0 reset, F fit to content. Zoom toolbar available on canvas.'
     }
 
     if (selectedConnector) {
-      return 'Connector shortcuts: arrows move label, Shift+arrows=10px, N/E/S/W set source port, Shift+N/E/S/W set target port, L toggles label, Ctrl/Cmd+C/V copy/paste nodes, 0 resets offset'
+      return 'Connector shortcuts: arrows move label, Shift+arrows=10px, N/E/S/W set source port, Shift+N/E/S/W set target port, L toggles label, Ctrl/Cmd+C/V copy/paste nodes, 0 resets offset, F fit to content.'
     }
 
     if (selectedNode) {
-      return 'Node shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize, Ctrl/Cmd+C/V copy/paste nodes, +/- zoom, Ctrl/Cmd+0 reset. Zoom toolbar available on canvas.'
+      return 'Node shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize, Ctrl/Cmd+C/V copy/paste nodes, +/- zoom, Ctrl/Cmd+0 reset, F fit to content. Zoom toolbar available on canvas.'
     }
 
     if (showShortcuts) {
       return 'Shortcut panel open: press ? again to close'
     }
 
-    return 'Press ? for keyboard shortcuts. Press 1-7 to switch tools. Press Tab to cycle selection, Shift+Tab previous, or use canvas zoom controls.'
+    return 'Press ? for keyboard shortcuts. Press 1-7 to switch tools. Press Tab to cycle selection, Shift+Tab previous, F fit to content, or use canvas zoom controls.'
   }, [selectedConnector, selectedNode, selectedNodeIds.length, showShortcuts])
   const selectedIndex = useMemo(() => {
     if (selectedConnector) {
@@ -2285,6 +2286,24 @@ function App() {
     setZoomAroundClientPoint(1, rect.left + rect.width / 2, rect.top + rect.height / 2)
   }, [setZoomAroundClientPoint])
 
+  const fitViewToContent = useCallback(() => {
+    const svg = canvasRef.current
+    if (!svg) {
+      return
+    }
+
+    const rect = svg.getBoundingClientRect()
+    const next = fitViewportToBounds({
+      bounds: getBounds(board.nodes),
+      viewport: { width: rect.width, height: rect.height },
+      minZoom: MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      fallback: initialView,
+    })
+
+    setView(next)
+  }, [board.nodes])
+
   const updateSelectedNode = useCallback(
     (patch: Partial<DiagramNode>) => {
       if (!selectedNode) {
@@ -3004,6 +3023,13 @@ function App() {
         return
       }
 
+      if (!isFileShortcut && !event.shiftKey && !event.altKey && fileKey === 'f') {
+        event.preventDefault()
+        fitViewToContent()
+        setStatus('Fit to content')
+        return
+      }
+
       if (event.key === '=' || event.key === '+' || event.key === 'Add') {
         event.preventDefault()
         setZoomByStep(ZOOM_STEP)
@@ -3190,6 +3216,8 @@ function App() {
       copySelectedNodes,
       pasteClipboardNodes,
       setSelectionIds,
+      fitViewToContent,
+      setShowShortcuts,
     ],
   )
 
@@ -3298,6 +3326,9 @@ function App() {
           <button type="button" onClick={resetBoard} title="Reset demo board">
             <RefreshCcw size={17} />
             <span>Reset</span>
+          </button>
+          <button type="button" onClick={fitViewToContent} title="Fit board to content (F)">
+            <span>Fit</span>
           </button>
           <button
             aria-pressed={showShortcuts}
@@ -3957,6 +3988,13 @@ function App() {
                   </dd>
                 </div>
                 <div>
+                  <dt>Fit</dt>
+                  <dd>
+                    <kbd>F</kbd>
+                    <span>Fit board to content</span>
+                  </dd>
+                </div>
+                <div>
                   <dt>Ports</dt>
                   <dd>
                     <span>From:</span>
@@ -4111,6 +4149,13 @@ function App() {
                   <kbd>Ctrl/Cmd</kbd>
                   <span>+Shift</span>
                   <kbd>E</kbd>
+                </dd>
+              </div>
+              <div>
+                <dt>Fit</dt>
+                <dd>
+                  <kbd>F</kbd>
+                  <span>Fit board to content</span>
                 </dd>
               </div>
             </dl>
