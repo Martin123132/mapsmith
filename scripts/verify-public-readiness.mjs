@@ -139,6 +139,8 @@ requireIncludes('NOTICE.md', files.notice, [
   'PolyForm Noncommercial License 1.0.0',
   'non-commercial use',
   'Commercial use requires a separate written license',
+  'Contact us',
+  'Glyn : glyn@twohandsnetwork.co.uk',
 ])
 
 requireIncludes('docs/ARCHITECTURE.md', files.architecture, [
