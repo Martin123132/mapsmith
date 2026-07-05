@@ -629,6 +629,20 @@
   pointer-events: none;
 }
 
+.connector-port-label {
+  fill: #0b2545;
+  font: 700 11px/1 var(--ui-font);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.connector-preview-port-label {
+  fill: #7c2d12;
+  font: 700 11px/1 var(--ui-font);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
 .connector-preview {
   color: #ff6b35;
   opacity: 0.84;

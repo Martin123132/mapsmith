@@ -40,6 +40,12 @@ import type { Board, Connector, DiagramNode, PortName, ShapeKind } from './board
 import { createConnectorPath, getConnectorLabelPoint } from './connectorRouting.js'
 import { createSvgExport } from './svgExport'
 import {
+  choosePortTowardPoint,
+  oppositePort,
+  resolveConnectorPorts,
+  type Point as ConnectorPortPoint,
+} from './connectorPorts'
+import {
   isConnectorLabelVisible,
   nudgeConnectorLabelOffset,
   resetConnectorLabelOffset,
@@ -116,10 +122,7 @@ type DragState =
       startView: View
     }
 
-type Point = {
-  x: number
-  y: number
-}
+type Point = ConnectorPortPoint
 
 type DownloadQaRecord = {
   filename: string
@@ -150,6 +153,13 @@ const portLabels: Record<PortName, string> = {
   east: 'East',
   south: 'South',
   west: 'West',
+}
+
+const portGlyph: Record<PortName, string> = {
+  north: 'N',
+  east: 'E',
+  south: 'S',
+  west: 'W',
 }
 
 const importHelp = {
@@ -1125,53 +1135,28 @@ const getPortPoint = (node: DiagramNode, port: PortName): Point => {
   return { x: node.x, y: center.y }
 }
 
+const getConnectorPortLabelPoint = (point: Point, port: PortName): Point => {
+  if (port === 'north') {
+    return { x: point.x, y: point.y - 8 }
+  }
+
+  if (port === 'south') {
+    return { x: point.x, y: point.y + 8 }
+  }
+
+  if (port === 'west') {
+    return { x: point.x - 10, y: point.y + 4 }
+  }
+
+  return { x: point.x + 10, y: point.y + 4 }
+}
+
 const getHandlePoints = (node: DiagramNode): Array<{ handle: ResizeHandle; point: Point }> => [
   { handle: 'nw', point: { x: node.x, y: node.y } },
   { handle: 'ne', point: { x: node.x + node.width, y: node.y } },
   { handle: 'se', point: { x: node.x + node.width, y: node.y + node.height } },
   { handle: 'sw', point: { x: node.x, y: node.y + node.height } },
 ]
-
-const choosePortToward = (from: DiagramNode, to: DiagramNode): PortName => {
-  const fromCenter = centerOf(from)
-  const toCenter = centerOf(to)
-  const dx = toCenter.x - fromCenter.x
-  const dy = toCenter.y - fromCenter.y
-
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    return dx >= 0 ? 'east' : 'west'
-  }
-
-  return dy >= 0 ? 'south' : 'north'
-}
-
-const choosePortTowardPoint = (from: DiagramNode, point: Point): PortName => {
-  const fromCenter = centerOf(from)
-  const dx = point.x - fromCenter.x
-  const dy = point.y - fromCenter.y
-
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    return dx >= 0 ? 'east' : 'west'
-  }
-
-  return dy >= 0 ? 'south' : 'north'
-}
-
-const oppositePort = (port: PortName): PortName => {
-  if (port === 'north') {
-    return 'south'
-  }
-
-  if (port === 'east') {
-    return 'west'
-  }
-
-  if (port === 'south') {
-    return 'north'
-  }
-
-  return 'east'
-}
 
 const isPointInNode = (node: DiagramNode, point: Point) => {
   return (
@@ -1212,9 +1197,8 @@ const assignPorts = (connector: Connector, nodeMap: Map<string, DiagramNode>): C
     return connector
   }
 
-  const fromPort = connector.fromPort ?? choosePortToward(from, to)
-  const toPort = connector.toPort ?? oppositePort(fromPort)
-  return { ...connector, fromPort, toPort }
+  const ports = resolveConnectorPorts({ from, to, fromPort: connector.fromPort, toPort: connector.toPort })
+  return { ...connector, ...ports }
 }
 
 const getPersistentConnectorEndpoints = (
@@ -1222,8 +1206,7 @@ const getPersistentConnectorEndpoints = (
   from: DiagramNode,
   to: DiagramNode,
 ) => {
-  const fromPort = connector.fromPort ?? choosePortToward(from, to)
-  const toPort = connector.toPort ?? oppositePort(fromPort)
+  const { fromPort, toPort } = resolveConnectorPorts({ from, to, fromPort: connector.fromPort, toPort: connector.toPort })
 
   return {
     end: getPortPoint(to, toPort),
@@ -1589,7 +1572,14 @@ function App() {
 
     const fromPort = choosePortTowardPoint(from, connectorPreviewPoint)
     const targetNode = connectorTargetId ? nodeMap.get(connectorTargetId) : null
-    const toPort = targetNode ? choosePortTowardPoint(targetNode, centerOf(from)) : oppositePort(fromPort)
+    const toPort = targetNode
+      ? resolveConnectorPorts({
+          from,
+          to: targetNode,
+          fromPort,
+          toPort: choosePortTowardPoint(targetNode, centerOf(from)),
+        }).toPort
+      : oppositePort(fromPort)
 
     return {
       end: targetNode ? getPortPoint(targetNode, toPort) : connectorPreviewPoint,
@@ -3721,6 +3711,20 @@ function App() {
                       <>
                         <circle className="connector-port" cx={start.x} cy={start.y} r="5.5" />
                         <circle className="connector-port" cx={end.x} cy={end.y} r="5.5" />
+                        <text
+                          className="connector-port-label"
+                          x={getConnectorPortLabelPoint(start, fromPort).x}
+                          y={getConnectorPortLabelPoint(start, fromPort).y}
+                        >
+                          {portGlyph[fromPort]}
+                        </text>
+                        <text
+                          className="connector-port-label"
+                          x={getConnectorPortLabelPoint(end, toPort).x}
+                          y={getConnectorPortLabelPoint(end, toPort).y}
+                        >
+                          {portGlyph[toPort]}
+                        </text>
                       </>
                     ) : null}
                   </g>
@@ -3747,6 +3751,20 @@ function App() {
                   cy={connectorPreview.end.y}
                   r="5"
                 />
+                <text
+                  className="connector-preview-port-label"
+                  x={getConnectorPortLabelPoint(connectorPreview.start, connectorPreview.fromPort).x}
+                  y={getConnectorPortLabelPoint(connectorPreview.start, connectorPreview.fromPort).y}
+                >
+                  {portGlyph[connectorPreview.fromPort]}
+                </text>
+                <text
+                  className="connector-preview-port-label"
+                  x={getConnectorPortLabelPoint(connectorPreview.end, connectorPreview.toPort).x}
+                  y={getConnectorPortLabelPoint(connectorPreview.end, connectorPreview.toPort).y}
+                >
+                  {portGlyph[connectorPreview.toPort]}
+                </text>
               </g>
             ) : null}
 
