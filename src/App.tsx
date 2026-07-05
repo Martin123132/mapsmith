@@ -1543,22 +1543,6 @@ function App() {
     [board.nodes],
   )
   const connectorTargetNode = connectorTargetId ? nodeMap.get(connectorTargetId) : null
-  const connectorModeStatus = useMemo(() => {
-    if (tool !== 'connector') {
-      return ''
-    }
-
-    const startNode = connectorStartId ? nodeMap.get(connectorStartId) : null
-    if (!startNode) {
-      return 'Pick source node'
-    }
-
-    if (connectorTargetNode) {
-      return `Target ${connectorTargetNode.text}`
-    }
-
-    return `Target from ${startNode.text}`
-  }, [connectorTargetNode, connectorStartId, nodeMap, tool])
   const connectorPreview = useMemo(() => {
     if (tool !== 'connector' || !connectorStartId || !connectorPreviewPoint) {
       return null
@@ -1581,6 +1565,29 @@ function App() {
       isTargetingNode: Boolean(targetNode),
     }
   }, [connectorPreviewPoint, connectorStartId, connectorTargetId, nodeMap, tool])
+  const connectorModeStatus = useMemo(() => {
+    if (tool !== 'connector') {
+      return ''
+    }
+
+    const startNode = connectorStartId ? nodeMap.get(connectorStartId) : null
+    if (!startNode) {
+      return 'Pick source node'
+    }
+
+    if (connectorTargetNode) {
+      const targetPort = connectorPreview?.toPort
+      return targetPort
+        ? `Target ${connectorTargetNode.text} (${portLabels[targetPort]})`
+        : `Target ${connectorTargetNode.text}`
+    }
+
+    if (!connectorPreview) {
+      return `Target from ${startNode.text}`
+    }
+
+    return `Target from ${startNode.text} (${portLabels[connectorPreview.fromPort]})`
+  }, [connectorPreview, connectorTargetNode, connectorStartId, nodeMap, tool])
   const selectedConnectorEndpoints = useMemo(() => {
     if (!selectedConnector) {
       return null
@@ -3487,6 +3494,8 @@ function App() {
                   isSelected={selectedId === node.id}
                   node={node}
                   showConnectorPorts={tool === 'connector'}
+                  activeSourcePort={connectorStartId === node.id ? connectorPreview?.fromPort : undefined}
+                  activeTargetPort={connectorTargetId === node.id ? connectorPreview?.toPort : undefined}
                   onPointerDown={handleNodePointerDown}
                   onResizePointerDown={handleResizePointerDown}
                   onSelect={setSelectedId}
@@ -3921,6 +3930,8 @@ function DiagramNodeView({
   isSelected,
   node,
   showConnectorPorts,
+  activeSourcePort,
+  activeTargetPort,
   onPointerDown,
   onResizePointerDown,
   onSelect,
@@ -3930,6 +3941,8 @@ function DiagramNodeView({
   isSelected: boolean
   node: DiagramNode
   showConnectorPorts: boolean
+  activeSourcePort?: PortName
+  activeTargetPort?: PortName
   onPointerDown: (event: ReactPointerEvent<SVGGElement>, node: DiagramNode) => void
   onResizePointerDown: (
     event: ReactPointerEvent<SVGCircleElement>,
@@ -4039,15 +4052,19 @@ function DiagramNodeView({
       {showConnectorPorts
         ? portNames.map((port) => {
             const point = getPortPoint(node, port)
+            const isActiveSourcePort = isConnectorStart && activeSourcePort === port
+            const isActiveTargetPort = isConnectorTarget && activeTargetPort === port
             return (
               <circle
                 key={`${node.id}-connector-port-${port}`}
-                className={`connector-target-port ${isConnectorStart ? 'source' : ''} ${isConnectorTarget ? 'target' : ''}`}
+                className={`connector-target-port ${isConnectorStart ? 'source' : ''} ${isConnectorTarget ? 'target' : ''} ${
+                  isActiveSourcePort ? 'source-active' : isActiveTargetPort ? 'target-active' : ''
+                }`}
                 cx={point.x}
                 cy={point.y}
                 data-connector-port={port}
                 data-connector-source={isConnectorStart ? 'true' : undefined}
-                r="5"
+                r={isActiveSourcePort || isActiveTargetPort ? '7' : '5'}
               />
             )
           })

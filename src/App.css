@@ -717,6 +717,18 @@
   stroke-width: 2.5;
 }
 
+.connector-target-port.source-active {
+  fill: #ffedd5;
+  stroke: #c2410c;
+  stroke-width: 3.2;
+}
+
+.connector-target-port.target-active {
+  fill: #d1fae5;
+  stroke: #059669;
+  stroke-width: 3.2;
+}
+
 .resize-handle {
   fill: #ffffff;
   stroke: #ff6b35;
