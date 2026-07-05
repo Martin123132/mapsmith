@@ -71,6 +71,12 @@ const DOWNLOAD_QA_STORAGE_KEY = 'mapsmith-download-qa-records'
 const MIN_ZOOM = 0.35
 const MAX_ZOOM = 2.4
 const ZOOM_STEP = 1.1
+const DRAG_WORKSPACE_BOUNDS = {
+  minX: -5000,
+  maxX: 5000,
+  minY: -5000,
+  maxY: 5000,
+}
 const projectLinks = {
   commercialLicense: 'https://github.com/Martin123132/mapsmith/blob/main/COMMERCIAL-LICENSE.md',
   contactEmail: 'glyn@twohandsnetwork.co.uk',
@@ -2533,9 +2539,17 @@ function App() {
             if (!selectedNode) {
               return null
             }
-            return { id: nodeId, x: selectedNode.x, y: selectedNode.y }
+            return {
+              id: nodeId,
+              x: selectedNode.x,
+              y: selectedNode.y,
+              width: selectedNode.width,
+              height: selectedNode.height,
+            }
           })
-          .filter((entry): entry is { id: string; x: number; y: number } => Boolean(entry)),
+          .filter((entry): entry is { id: string; x: number; y: number; width: number; height: number } =>
+            Boolean(entry),
+          ),
         startPoint: { x: node.x, y: node.y },
       })
       setStatus('Selected node')
@@ -2667,6 +2681,7 @@ function App() {
         rawPoint: rawPosition,
         snapToGrid: isSnapEnabled,
         snapPoint,
+        workspaceBounds: DRAG_WORKSPACE_BOUNDS,
       })
       const draggedPositionMap = new Map(
         draggedPositions.map((entry) => [entry.id, entry]),

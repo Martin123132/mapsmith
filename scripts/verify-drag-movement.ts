@@ -13,9 +13,9 @@ const assert = (condition: boolean, message: string) => {
 }
 
 const baseStartPositions: readonly NodeStartPosition[] = [
-  { id: 'a', x: 10, y: 15 },
-  { id: 'b', x: 50, y: 40 },
-  { id: 'c', x: 120, y: 90 },
+  { id: 'a', x: 10, y: 15, width: 40, height: 20 },
+  { id: 'b', x: 50, y: 40, width: 60, height: 30 },
+  { id: 'c', x: 120, y: 90, width: 80, height: 24 },
 ]
 
 const unsnapped = resolveDraggedNodePositions({
@@ -49,6 +49,39 @@ assert(snappedMap.get('a')?.x === 20, 'node a X should snap to 20 when moved 17p
 assert(snappedMap.get('a')?.y === 80, 'node a Y should snap to 80 when moved 57px down')
 assert(snappedMap.get('c')?.x === 140, 'node c X should snap to 140 when selected')
 assert(snappedMap.get('c')?.y === 140, 'node c Y should snap to 140 when selected')
+
+const bounded = resolveDraggedNodePositions({
+  nodeIds: ['a', 'b'],
+  nodeStartPositions: baseStartPositions,
+  startPoint: { x: 10, y: 10 },
+  rawPoint: { x: 150, y: 180 },
+  snapToGrid: false,
+  snapPoint,
+  workspaceBounds: {
+    minX: 0,
+    maxX: 130,
+    minY: 0,
+    maxY: 170,
+  },
+})
+const boundedMap = new Map(bounded.map((position) => [position.id, position]))
+
+assert(
+  boundedMap.get('a')?.x === 30,
+  'bounded drag should clamp left-right movement to workspace extent',
+)
+assert(
+  boundedMap.get('a')?.y === 115,
+  'bounded drag should clamp up-down movement to workspace extent',
+)
+assert(
+  boundedMap.get('b')?.x === 70,
+  'bounded drag should preserve selection-relative X offset after clamping',
+)
+assert(
+  boundedMap.get('b')?.y === 140,
+  'bounded drag should preserve offset while clamping movement',
+)
 
 const deduped = resolveDraggedNodePositions({
   nodeIds: ['a', 'a', 'b'],
