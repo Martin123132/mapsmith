@@ -2450,10 +2450,11 @@ function App() {
     (event: ReactPointerEvent<SVGGElement>, node: DiagramNode) => {
       event.stopPropagation()
       const point = screenToWorld(event.clientX, event.clientY)
+      const isSelectedNode = selectedNodeIds.includes(node.id)
       const nextSelectionForDrag = (() => {
         const baseSelection = selectedNodeIds.length > 0 ? [...selectedNodeIds] : [node.id]
         if (!event.shiftKey) {
-          return baseSelection.includes(node.id) ? baseSelection : [...baseSelection, node.id]
+          return isSelectedNode ? baseSelection : [node.id]
         }
 
         const hasSelection = baseSelection.includes(node.id)
