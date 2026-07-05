@@ -1410,6 +1410,7 @@ function App() {
   const [tool, setTool] = useState<Tool>('select')
   const [selectedId, setSelectedId] = useState<string>(initialDraft?.board.nodes[0]?.id ?? 'local-first')
   const [selectedConnectorId, setSelectedConnectorId] = useState<string>('')
+  const [clipboardNode, setClipboardNode] = useState<DiagramNode | null>(null)
   const [connectorStartId, setConnectorStartId] = useState<string | null>(null)
   const [connectorTargetId, setConnectorTargetId] = useState<string | null>(null)
   const [connectorPreviewPoint, setConnectorPreviewPoint] = useState<Point | null>(null)
@@ -1449,6 +1450,7 @@ function App() {
   const [recentDownloads, setRecentDownloads] = useState<DownloadHistoryRecord[]>([])
   const autosaveInitializedRef = useRef(false)
   const autosaveTimerRef = useRef<number | null>(null)
+  const pasteOffsetRef = useRef(0)
 
   const setActiveTool = useCallback((nextTool: Tool) => {
     setTool(nextTool)
@@ -1501,11 +1503,11 @@ function App() {
   const snapModeLabel = snapToGrid ? `${SNAP_SIZE}px grid` : 'Free'
   const shortcutHint = useMemo(() => {
     if (selectedConnector) {
-      return 'Connector shortcuts: arrows move label, Shift+arrows=10px, N/E/S/W set source port, Shift+N/E/S/W set target port, L toggles label, 0 resets offset'
+      return 'Connector shortcuts: arrows move label, Shift+arrows=10px, N/E/S/W set source port, Shift+N/E/S/W set target port, L toggles label, Ctrl/Cmd+C/V copy/paste nodes, 0 resets offset'
     }
 
     if (selectedNode) {
-      return 'Node shortcuts: arrows move, Shift+arrows = 10px, Alt+arrows resize, +/- zoom, Ctrl/Cmd+0 reset. Zoom toolbar available on canvas.'
+      return 'Node shortcuts: arrows move, Shift+arrows=10px, Alt+arrows resize, Ctrl/Cmd+C/V copy/paste nodes, +/- zoom, Ctrl/Cmd+0 reset. Zoom toolbar available on canvas.'
     }
 
     if (showShortcuts) {
@@ -2068,6 +2070,67 @@ function App() {
     },
     [view],
   )
+
+  const getCanvasCenterWorld = useCallback(() => {
+    const svg = canvasRef.current
+    if (!svg) {
+      return { x: 0, y: 0 }
+    }
+
+    const rect = svg.getBoundingClientRect()
+    return screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2)
+  }, [screenToWorld])
+
+  const copySelectedNode = useCallback(() => {
+    if (!selectedNode) {
+      setStatus('Nothing selected to copy')
+      return
+    }
+
+    setClipboardNode(selectedNode)
+    setStatus(`Copied node ${selectedNode.text} to local clipboard`)
+    pasteOffsetRef.current = 0
+  }, [selectedNode])
+
+  const pasteClipboardNode = useCallback(() => {
+    if (!clipboardNode) {
+      setStatus('Clipboard is empty')
+      return
+    }
+
+    const center = getCanvasCenterWorld()
+    const offset = pasteOffsetRef.current * 24
+    pasteOffsetRef.current += 1
+
+    const pastedNode: DiagramNode = {
+      ...clipboardNode,
+      id: createId('node'),
+      x: center.x + offset,
+      y: center.y + offset,
+    }
+
+    updateBoard(
+      (current) => ({
+        ...current,
+        nodes: [...current.nodes, pastedNode],
+      }),
+      'Node pasted',
+    )
+
+    setSelectedId(pastedNode.id)
+    setSelectedConnectorId('')
+    setConnectorStartId(null)
+    setConnectorTargetId(null)
+    setConnectorPreviewPoint(null)
+    setStatus(`Pasted node ${pastedNode.text}`)
+  }, [
+    clipboardNode,
+    getCanvasCenterWorld,
+    setConnectorStartId,
+    setConnectorTargetId,
+    setConnectorPreviewPoint,
+    updateBoard,
+  ])
 
   const clampZoom = useCallback((zoom: number) => {
     return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
@@ -2735,6 +2798,18 @@ function App() {
         return
       }
 
+      if (isFileShortcut && fileKey === 'c' && !event.shiftKey && !event.altKey) {
+        event.preventDefault()
+        copySelectedNode()
+        return
+      }
+
+      if (isFileShortcut && fileKey === 'v' && !event.shiftKey && !event.altKey) {
+        event.preventDefault()
+        pasteClipboardNode()
+        return
+      }
+
       if (isFileShortcut && fileKey === 'z' && !event.shiftKey) {
         event.preventDefault()
         undo()
@@ -2935,6 +3010,8 @@ function App() {
       showShortcuts,
       setActiveTool,
       dismissOnboardingTip,
+      copySelectedNode,
+      pasteClipboardNode,
     ],
   )
 
@@ -3607,6 +3684,19 @@ function App() {
                   </dd>
                 </div>
                 <div>
+                  <dt>Copy / Paste Node</dt>
+                  <dd>
+                    <kbd>Ctrl/Cmd</kbd>
+                    <span>+</span>
+                    <kbd>C</kbd>
+                    <span>Copy</span>
+                    <kbd>Ctrl/Cmd</kbd>
+                    <span>+</span>
+                    <kbd>V</kbd>
+                    <span>Paste</span>
+                  </dd>
+                </div>
+                <div>
                   <dt>Nudge Connector Label</dt>
                   <dd>
                     <kbd>Arrows</kbd>
@@ -3776,6 +3866,18 @@ function App() {
                   <kbd>Ctrl/Cmd</kbd>
                   <span>+</span>
                   <kbd>O</kbd>
+                </dd>
+              </div>
+              <div>
+                <dt>Copy / Paste</dt>
+                <dd>
+                  <kbd>Ctrl/Cmd</kbd>
+                  <span>+</span>
+                  <kbd>C</kbd>
+                  <span>or</span>
+                  <kbd>Ctrl/Cmd</kbd>
+                  <span>+</span>
+                  <kbd>V</kbd>
                 </dd>
               </div>
               <div>
