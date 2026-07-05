@@ -52,6 +52,7 @@ import {
   nextExportSequence,
   type ExportSequenceState,
 } from './exportNaming'
+import { resolveDraggedNodePositions } from './dragMovement'
 import { resolveNodeDragSelection } from './dragSelection'
 import {
   SNAP_SIZE,
@@ -2535,7 +2536,7 @@ function App() {
             return { id: nodeId, x: selectedNode.x, y: selectedNode.y }
           })
           .filter((entry): entry is { id: string; x: number; y: number } => Boolean(entry)),
-        startPoint: point,
+        startPoint: { x: node.x, y: node.y },
       })
       setStatus('Selected node')
     },
@@ -2659,13 +2660,17 @@ function App() {
         x: point.x - activeDragState.offsetX,
         y: point.y - activeDragState.offsetY,
       }
-      const activeNodeStartPositions = new Map(
-        activeDragState.nodeStartPositions.map((entry) => [entry.id, entry]),
+      const draggedPositions = resolveDraggedNodePositions({
+        nodeIds: activeDragState.nodeIds,
+        nodeStartPositions: activeDragState.nodeStartPositions,
+        startPoint: activeDragState.startPoint,
+        rawPoint: rawPosition,
+        snapToGrid: isSnapEnabled,
+        snapPoint,
+      })
+      const draggedPositionMap = new Map(
+        draggedPositions.map((entry) => [entry.id, entry]),
       )
-      const delta = {
-        x: rawPosition.x - activeDragState.startPoint.x,
-        y: rawPosition.y - activeDragState.startPoint.y,
-      }
       const selectionNodeIds = activeDragState.nodeIds
       hasDraggedRef.current = true
       let nextBoard: Board | null = null
@@ -2676,21 +2681,15 @@ function App() {
             !selectionNodeIds.includes(node.id)
               ? node
               : (() => {
-                const start = activeNodeStartPositions.get(node.id)
-                if (!start) {
+                const nextPosition = draggedPositionMap.get(node.id)
+                if (!nextPosition) {
                   return node
                 }
 
-                const nextPosition = {
-                  x: start.x + delta.x,
-                  y: start.y + delta.y,
-                }
-                const snappedPosition = isSnapEnabled ? snapPoint(nextPosition) : nextPosition
-
                 return {
                   ...node,
-                  x: snappedPosition.x,
-                  y: snappedPosition.y,
+                  x: nextPosition.x,
+                  y: nextPosition.y,
                 }
               })(),
           ),
