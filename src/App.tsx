@@ -63,6 +63,7 @@ import {
 const boardName = 'Mapsmith demo board'
 const AUTOSAVE_KEY = 'mapsmith-board-draft-v1'
 const AUTOSAVE_VERSION = 1
+const ONBOARDING_TIP_KEY = 'mapsmith-onboarding-tip-dismissed-v1'
 const DOWNLOAD_QA_ATTRIBUTE = 'data-mapsmith-download-qa-records'
 const DOWNLOAD_QA_STORAGE_KEY = 'mapsmith-download-qa-records'
 const MIN_ZOOM = 0.35
@@ -1418,6 +1419,17 @@ function App() {
   const [lastChanged, setLastChanged] = useState('Not edited')
   const [canvasSize, setCanvasSize] = useState({ width: 960, height: 620 })
   const [showShortcuts, setShowShortcuts] = useState(false)
+  const [showOnboardingTip, setShowOnboardingTip] = useState(() => {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return false
+    }
+
+    try {
+      return window.localStorage.getItem(ONBOARDING_TIP_KEY) !== 'dismissed'
+    } catch {
+      return false
+    }
+  })
   const [boardTitleDraft, setBoardTitleDraft] = useState(initialDraft?.board.name ?? boardName)
   const [templateId, setTemplateId] = useState<TemplateId>('demo')
   const [snapToGrid, setSnapToGrid] = useState(true)
@@ -1443,6 +1455,20 @@ function App() {
     setConnectorStartId(null)
     setConnectorTargetId(null)
     setConnectorPreviewPoint(null)
+    setShowOnboardingTip(false)
+  }, [])
+
+  const dismissOnboardingTip = useCallback(() => {
+    setShowOnboardingTip(false)
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return
+    }
+
+    try {
+      window.localStorage.setItem(ONBOARDING_TIP_KEY, 'dismissed')
+    } catch {
+      // Non-blocking local storage failures should not disrupt editing.
+    }
   }, [])
 
   const setSavedBoardCheckpoint = useCallback((nextBoard: Board) => {
@@ -1486,7 +1512,7 @@ function App() {
       return 'Shortcut panel open: press ? again to close'
     }
 
-    return 'Press ? for keyboard shortcuts. Press 1–7 to switch tools. Press Tab to cycle selection, Shift+Tab previous, or use canvas zoom controls.'
+    return 'Press ? for keyboard shortcuts. Press 1-7 to switch tools. Press Tab to cycle selection, Shift+Tab previous, or use canvas zoom controls.'
   }, [selectedConnector, selectedNode, showShortcuts])
   const selectedIndex = useMemo(() => {
     if (selectedConnector) {
@@ -2744,6 +2770,7 @@ function App() {
       if (event.key === '?' || (event.shiftKey && event.key === '/')) {
         event.preventDefault()
         setShowShortcuts((current) => !current)
+        dismissOnboardingTip()
         setStatus('Shortcut panel toggled')
         return
       }
@@ -2900,6 +2927,7 @@ function App() {
       updateBoard,
       showShortcuts,
       setActiveTool,
+      dismissOnboardingTip,
     ],
   )
 
@@ -3279,6 +3307,24 @@ function App() {
         </aside>
 
         <section className="canvas-stage" aria-label="Diagram canvas">
+          {showOnboardingTip ? (
+            <aside className="onboarding-tip" role="note" aria-live="polite">
+              <div className="onboarding-tip-heading">
+                <strong>Welcome to Mapsmith</strong>
+                <button type="button" onClick={dismissOnboardingTip} title="Hide this tip">
+                  <X size={13} />
+                  <span>Hide</span>
+                </button>
+              </div>
+              <p>Quick start:</p>
+              <ul>
+                <li>Press <kbd>1</kbd>-<kbd>7</kbd> to switch tools.</li>
+                <li>Use <kbd>?</kbd> for the full shortcuts panel.</li>
+                <li>Press <kbd>Tab</kbd> to cycle selection, then move with arrows.</li>
+              </ul>
+            </aside>
+          ) : null}
+
           <div className="native-toolbar" aria-label="Canvas tools">
             {tools.map(({ icon: Icon, label, tool: nextTool, shortcut }) => (
               <button

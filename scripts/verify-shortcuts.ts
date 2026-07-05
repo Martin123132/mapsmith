@@ -133,7 +133,7 @@ const requiredShortcutText = [
   'Ctrl/Cmd',
   'Ctrl/Cmd + Shift',
   'Press ? for keyboard shortcuts',
-  'Press 1–7 to switch tools',
+  'Press 1-7 to switch tools',
   'N/E/S/W set source port',
   'Shift+N/E/S/W set target port',
   'Shift+N',
