@@ -10,6 +10,7 @@ Mapsmith is a local-first React/Vite diagram editor. The app is source-available
 - `src/connectorRouting.ts`: shared orthogonal connector routing and label-point helpers used by the editor and SVG export.
 - `src/svgExport.ts`: deterministic SVG export renderer used by browser export and verification scripts.
 - `src/connectorLabelShortcuts.ts`: pure helpers for connector label visibility and keyboard nudging.
+- `src/alignment.ts`: pure multi-select alignment helpers used by the editor and deterministic alignment proof.
 - `src/snapGrid.ts`: pure snap-to-grid helpers used by direct manipulation and deterministic alignment proof.
 - `src/App.css`: responsive app shell, canvas, side panels, inspectors, shortcut panel, and connector affordances.
 

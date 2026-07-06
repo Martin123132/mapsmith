@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AlignHorizontalJustifyCenter,
+  AlignHorizontalJustifyEnd,
+  AlignHorizontalJustifyStart,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyStart,
   Circle,
   Diamond,
   FileInput,
@@ -43,6 +49,7 @@ import {
   parseBoardDraft,
   type BoardDraftRecord,
 } from './draftStorage'
+import { alignNodes, type AlignmentCommand } from './alignment'
 import { createConnectorPath, getConnectorLabelPoint } from './connectorRouting.js'
 import { createSvgExport } from './svgExport'
 import {
@@ -96,6 +103,15 @@ const projectLinks = {
   releaseChecklist: 'https://github.com/Martin123132/mapsmith/blob/main/docs/RELEASE_CHECKLIST.md',
   releaseEvidenceTemplate: 'https://github.com/Martin123132/mapsmith/blob/main/docs/RELEASE_DRY_RUN_EVIDENCE.md',
 } as const
+
+const alignmentLabels: Record<AlignmentCommand, string> = {
+  left: 'Align left',
+  center: 'Align center',
+  right: 'Align right',
+  top: 'Align top',
+  middle: 'Align middle',
+  bottom: 'Align bottom',
+}
 
 type Tool = 'select' | 'pan' | ShapeKind | 'connector'
 
@@ -1480,6 +1496,10 @@ function App() {
     () => board.connectors.find((connector) => connector.id === selectedConnectorId) ?? null,
     [board.connectors, selectedConnectorId],
   )
+  const selectedNodes = useMemo(() => {
+    const selectedIdSet = new Set(selectedNodeIds)
+    return board.nodes.filter((node) => selectedIdSet.has(node.id))
+  }, [board.nodes, selectedNodeIds])
   const selectableItems: SelectableBoardItem[] = useMemo(
     () => [
       ...board.nodes.map((node) => ({ kind: 'node' as const, id: node.id })),
@@ -2331,6 +2351,24 @@ function App() {
       )
     },
     [selectedNode, updateBoard],
+  )
+
+  const alignSelectedNodes = useCallback(
+    (command: AlignmentCommand) => {
+      if (selectedNodes.length < 2) {
+        setStatus('Select at least two nodes to align')
+        return
+      }
+
+      updateBoard(
+        (current) => ({
+          ...current,
+          nodes: alignNodes(current.nodes, selectedNodeIds, command),
+        }),
+        `${alignmentLabels[command]} applied to ${selectedNodes.length} nodes`,
+      )
+    },
+    [selectedNodeIds, selectedNodes.length, updateBoard],
   )
 
   const updateSelectedConnectorPort = useCallback(
@@ -3497,6 +3535,63 @@ function App() {
             </button>
           </section>
 
+          {selectedNodes.length > 1 ? (
+            <section className="alignment-panel" aria-label="Multi-select alignment">
+              <h3>Align selection</h3>
+              <p>{selectedNodes.length} nodes selected</p>
+              <div className="alignment-button-grid" aria-label="Alignment controls">
+                <button
+                  aria-label={alignmentLabels.left}
+                  title={alignmentLabels.left}
+                  type="button"
+                  onClick={() => alignSelectedNodes('left')}
+                >
+                  <AlignHorizontalJustifyStart size={16} />
+                </button>
+                <button
+                  aria-label={alignmentLabels.center}
+                  title={alignmentLabels.center}
+                  type="button"
+                  onClick={() => alignSelectedNodes('center')}
+                >
+                  <AlignHorizontalJustifyCenter size={16} />
+                </button>
+                <button
+                  aria-label={alignmentLabels.right}
+                  title={alignmentLabels.right}
+                  type="button"
+                  onClick={() => alignSelectedNodes('right')}
+                >
+                  <AlignHorizontalJustifyEnd size={16} />
+                </button>
+                <button
+                  aria-label={alignmentLabels.top}
+                  title={alignmentLabels.top}
+                  type="button"
+                  onClick={() => alignSelectedNodes('top')}
+                >
+                  <AlignVerticalJustifyStart size={16} />
+                </button>
+                <button
+                  aria-label={alignmentLabels.middle}
+                  title={alignmentLabels.middle}
+                  type="button"
+                  onClick={() => alignSelectedNodes('middle')}
+                >
+                  <AlignVerticalJustifyCenter size={16} />
+                </button>
+                <button
+                  aria-label={alignmentLabels.bottom}
+                  title={alignmentLabels.bottom}
+                  type="button"
+                  onClick={() => alignSelectedNodes('bottom')}
+                >
+                  <AlignVerticalJustifyEnd size={16} />
+                </button>
+              </div>
+            </section>
+          ) : null}
+
           {selectedNode ? (
             <form className="inspector" aria-label="Selected element inspector">
               <label>
@@ -3619,7 +3714,7 @@ function App() {
         </aside>
 
         <section className="canvas-stage" aria-label="Diagram canvas">
-          {showOnboardingTip ? (
+          {showOnboardingTip && !showShortcuts ? (
             <aside className="onboarding-tip" role="note" aria-live="polite">
               <div className="onboarding-tip-heading">
                 <strong>Welcome to Mapsmith</strong>

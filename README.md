@@ -20,7 +20,7 @@ Mapsmith is a local-first, source-available diagram editor for fast visual maps,
 Mapsmith currently includes:
 
 - Shape, text, and connector tools
-- Selection, snap-to-grid drag/resize, resize handles, and keyboard nudging
+- Selection, multi-select alignment, snap-to-grid drag/resize, resize handles, and keyboard nudging
 - Named connector ports for north, east, south, and west attachment points
 - Shortcut help overlay for selection, nudge, resize, ports, save, open, and export
 - Local `.mapsmith` save/open flow with legacy `.canvasforge` import support

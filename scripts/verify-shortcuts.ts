@@ -116,6 +116,7 @@ const requiredShortcutText = [
   '<strong>Fit</strong>',
   '<strong>Save</strong>',
   '<strong>SVG</strong>',
+  'showOnboardingTip && !showShortcuts',
   '<dt>Tools</dt>',
   '<dt>Nudge Connector Label</dt>',
   '<dt>Toggle Connector Label</dt>',

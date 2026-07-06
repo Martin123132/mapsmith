@@ -221,6 +221,7 @@
 
 .autosave-panel,
 .template-panel,
+.alignment-panel,
 .snap-panel,
 .import-help,
 .import-diagnostics {
@@ -234,6 +235,7 @@
 }
 
 .template-panel h3,
+.alignment-panel h3,
 .autosave-panel h3,
 .import-help h3,
 .import-diagnostics h3 {
@@ -350,6 +352,42 @@
   color: #475467;
   font-size: 12px;
   line-height: 1.25;
+}
+
+.alignment-panel p {
+  margin: 0;
+  color: #475467;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.alignment-button-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.alignment-button-grid button {
+  display: grid;
+  min-width: 0;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #cfd6e2;
+  border-radius: 7px;
+  color: #344054;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.alignment-button-grid button:hover {
+  border-color: #ffb088;
+  color: #9a3412;
+  background: #fff7ed;
+}
+
+.alignment-button-grid button:focus-visible {
+  outline: 3px solid rgba(255, 107, 53, 0.3);
+  outline-offset: 2px;
 }
 
 .autosave-panel {
