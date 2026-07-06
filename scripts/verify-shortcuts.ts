@@ -110,6 +110,12 @@ for (const blocked of forbidden) {
 const appText = await readFile('src/App.tsx', 'utf8')
 const requiredShortcutText = [
   '<dt>Nudge Node</dt>',
+  'className="shortcut-quick-strip"',
+  'aria-label="Shortcut quick actions"',
+  '<strong>Select</strong>',
+  '<strong>Fit</strong>',
+  '<strong>Save</strong>',
+  '<strong>SVG</strong>',
   '<dt>Tools</dt>',
   '<dt>Nudge Connector Label</dt>',
   '<dt>Toggle Connector Label</dt>',

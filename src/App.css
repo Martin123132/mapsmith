@@ -851,6 +851,9 @@
   bottom: 56px;
   z-index: 4;
   width: min(338px, calc(100% - 28px));
+  max-height: min(640px, calc(100% - 92px));
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 14px;
   border: 1px solid rgba(174, 184, 199, 0.78);
   border-radius: 8px;
@@ -884,6 +887,35 @@
   color: #344054;
   background: #ffffff;
   cursor: pointer;
+}
+
+.shortcut-quick-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.shortcut-quick-strip span {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 6px;
+  border: 1px solid #d9dee8;
+  border-radius: 7px;
+  background: #f8fafc;
+}
+
+.shortcut-quick-strip strong {
+  min-width: 0;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 850;
+  line-height: 1;
+  overflow-wrap: anywhere;
 }
 
 .shortcut-card dl {

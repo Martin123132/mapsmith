@@ -3897,6 +3897,27 @@ function App() {
                   <X size={15} />
                 </button>
               </div>
+              <div className="shortcut-quick-strip" aria-label="Shortcut quick actions">
+                <span>
+                  <kbd>1</kbd>
+                  <strong>Select</strong>
+                </span>
+                <span>
+                  <kbd>F</kbd>
+                  <strong>Fit</strong>
+                </span>
+                <span>
+                  <kbd>Ctrl/Cmd</kbd>
+                  <kbd>S</kbd>
+                  <strong>Save</strong>
+                </span>
+                <span>
+                  <kbd>Ctrl/Cmd</kbd>
+                  <kbd>Shift</kbd>
+                  <kbd>E</kbd>
+                  <strong>SVG</strong>
+                </span>
+              </div>
               <dl>
                 <div>
                   <dt>Selection</dt>
