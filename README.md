@@ -20,16 +20,16 @@ Mapsmith is a local-first, source-available diagram editor for fast visual maps,
 Mapsmith currently includes:
 
 - Shape, text, and connector tools
-- Selection, multi-select alignment, snap-to-grid drag/resize, resize handles, and keyboard nudging
+- Selection, multi-select alignment/distribution, snap-to-grid drag/resize, resize handles, and keyboard nudging
 - Named connector ports for north, east, south, and west attachment points
 - Shortcut help overlay for selection, nudge, resize, ports, save, open, and export
 - Local `.mapsmith` save/open flow with legacy `.canvasforge` import support
 - Import diagnostics now surface cleanup for malformed imports (for example duplicate ids and dangling connectors)
 - Deterministic board JSON round-trip verification
 - Deterministic snap-grid proof for editor alignment behavior
-- PNG and SVG export with board-aware, timestamped filenames
+- PNG and SVG export with board-aware, timestamped filenames and accessible SVG metadata
 - Inline board title editing (keeps exported names aligned to the active board)
-- Routed connector paths with port editing, visible attachment hints, and optional labels
+- Routed connector paths with port editing, visible attachment hints, and draggable optional labels
 - Local draft auto-save with one-click recovery and clear controls
 - Starter templates for the Mapsmith demo board, blank, flowchart, system map, process map, SaaS replacement map, and release review boards
 - In-app licence and commercial-contact panel matching the repository licence posture
@@ -47,9 +47,9 @@ See [examples/](examples/) for a tiny synthetic `.mapsmith` board and checked [o
 
 The short version:
 
-- Improve connector routing and label editing
+- Improve connector routing around dense and overlapping boards
 - Expand example diagrams and proof fixtures
-- Improve export naming and add more fixture coverage
+- Expand PNG/SVG edge-case coverage
 - Add import/export hardening tests
 - Package a stable first public release
 

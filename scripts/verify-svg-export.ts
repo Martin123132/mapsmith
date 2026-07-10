@@ -1,7 +1,7 @@
 import { createSvgExport, type ExportBoard } from '../src/svgExport.js'
 
 const fixture: ExportBoard = {
-  name: 'Mapsmith fixture <safe>',
+  name: 'Mapsmith fixture <safe>\u0001',
   nodes: [
     {
       id: 'start',
@@ -64,7 +64,9 @@ const svg = createSvgExport(fixture)
 
 const mustContain = [
   '<svg xmlns="http://www.w3.org/2000/svg"',
-  'aria-label="Mapsmith export: Mapsmith fixture &lt;safe&gt;"',
+  'aria-labelledby="mapsmith-export-title mapsmith-export-description"',
+  '<title id="mapsmith-export-title">Mapsmith export: Mapsmith fixture &lt;safe&gt;</title>',
+  '<desc id="mapsmith-export-description">Diagram with 3 nodes and 2 connectors. Created with Mapsmith.</desc>',
   'width="890"',
   'height="280"',
   'viewBox="-40 -40 890 280"',
@@ -88,6 +90,7 @@ const mustNotContain = [
   '<line class="connector-line"',
   'D:\\',
   'C:\\',
+  '\u0001',
 ]
 
 for (const expected of mustContain) {
@@ -105,6 +108,26 @@ for (const forbidden of mustNotContain) {
 const connectorCount = [...svg.matchAll(/class="connector-line"/g)].length
 if (connectorCount !== 2) {
   throw new Error(`Expected 2 exported connectors, found ${connectorCount}`)
+}
+
+const emptySvg = createSvgExport({ name: ' \u0001 ', nodes: [], connectors: [] })
+for (const expected of [
+  '<title id="mapsmith-export-title">Mapsmith export: Untitled board</title>',
+  '<desc id="mapsmith-export-description">Diagram with 0 nodes and 0 connectors. Created with Mapsmith.</desc>',
+  'width="640"',
+  'height="360"',
+]) {
+  if (!emptySvg.includes(expected)) {
+    throw new Error(`Empty SVG export missing expected content: ${expected}`)
+  }
+}
+
+const danglingSvg = createSvgExport({
+  ...fixture,
+  connectors: [{ ...fixture.connectors[0], to: 'missing-node' }],
+})
+if (!danglingSvg.includes('Diagram with 3 nodes and 0 connectors. Created with Mapsmith.')) {
+  throw new Error('SVG metadata should count only rendered connectors')
 }
 
 console.log('SVG export fixture passed')

@@ -8,9 +8,9 @@ Mapsmith is a local-first React/Vite diagram editor. The app is source-available
 - `src/boardFile.ts`: board schema, board-file serialization, legacy raw-board import support, and validation guards.
 - `sanitizeBoardForImport` in `src/boardFile.ts` applies safe normalization for malformed incoming boards by removing duplicate ids and dangling connectors before render.
 - `src/connectorRouting.ts`: shared orthogonal connector routing and label-point helpers used by the editor and SVG export.
-- `src/svgExport.ts`: deterministic SVG export renderer used by browser export and verification scripts.
-- `src/connectorLabelShortcuts.ts`: pure helpers for connector label visibility and keyboard nudging.
-- `src/alignment.ts`: pure multi-select alignment helpers used by the editor and deterministic alignment proof.
+- `src/svgExport.ts`: deterministic SVG export renderer with sanitized accessibility metadata, used by browser export and verification scripts.
+- `src/connectorLabelShortcuts.ts`: pure helpers for connector label visibility, keyboard nudging, reset, and pointer-drag offsets.
+- `src/alignment.ts`: pure multi-select alignment and equal-distribution helpers used by the editor and deterministic geometry proof.
 - `src/snapGrid.ts`: pure snap-to-grid helpers used by direct manipulation and deterministic alignment proof.
 - `src/App.css`: responsive app shell, canvas, side panels, inspectors, shortcut panel, and connector affordances.
 
@@ -60,6 +60,7 @@ The native SVG canvas handles:
 
 - shape creation,
 - node dragging,
+- multi-select alignment and equal distribution,
 - resize handles,
 - snap-to-grid creation, dragging, and resizing,
 - panning and zooming,
@@ -67,7 +68,7 @@ The native SVG canvas handles:
 - orthogonal routed connector paths,
 - visible connector port hints,
 - live dashed connector preview,
-- selected connector port reassignment and label controls.
+- selected connector port reassignment and direct or keyboard-driven label positioning.
 
 The SVG canvas remains the source of interaction. Exported SVG is generated independently through `src/svgExport.ts` so exports stay deterministic and testable.
 

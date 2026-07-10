@@ -5,6 +5,7 @@ import {
   isConnectorLabelVisible,
   nudgeConnectorLabelOffset,
   resetConnectorLabelOffset,
+  resolveConnectorLabelDragOffset,
   toggleConnectorLabelVisibility,
 } from '../src/connectorLabelShortcuts.js'
 
@@ -100,6 +101,15 @@ if (resetPosition.x !== midpoint.x || resetPosition.y !== midpoint.y) {
   throw new Error(`Unexpected reset label position: ${JSON.stringify(resetPosition)}`)
 }
 
+const draggedConnector = resolveConnectorLabelDragOffset(
+  { ...shownConnector, labelOffsetX: 4, labelOffsetY: -3 },
+  { x: 100, y: 80 },
+  { x: 125.4, y: 92.7 },
+)
+if (draggedConnector.labelOffsetX !== 29 || draggedConnector.labelOffsetY !== 10) {
+  throw new Error(`Unexpected dragged label offset: ${JSON.stringify(draggedConnector)}`)
+}
+
 const forbidden = ['connector-label-offset', 'D:\\', 'C:\\', 'gho_', 'token', 'secret', 'password']
 for (const blocked of forbidden) {
   if (shownSvg.toLowerCase().includes(blocked.toLowerCase())) {
@@ -112,6 +122,10 @@ const requiredShortcutText = [
   '<dt>Nudge Node</dt>',
   'className="shortcut-quick-strip"',
   'aria-label="Shortcut quick actions"',
+  "mode: 'connector-label'",
+  'resolveConnectorLabelDragOffset(',
+  'Move connector label',
+  'connector-label-selection',
   '<strong>Select</strong>',
   '<strong>Fit</strong>',
   '<strong>Save</strong>',

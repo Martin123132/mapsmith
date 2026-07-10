@@ -361,6 +361,14 @@
   line-height: 1.25;
 }
 
+.alignment-panel h4 {
+  margin: 3px 0 0;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
 .alignment-button-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -379,10 +387,20 @@
   cursor: pointer;
 }
 
-.alignment-button-grid button:hover {
+.alignment-button-grid button:hover:not(:disabled) {
   border-color: #ffb088;
   color: #9a3412;
   background: #fff7ed;
+}
+
+.alignment-button-grid button:disabled {
+  color: #98a2b3;
+  background: #f2f4f7;
+  cursor: not-allowed;
+}
+
+.distribution-button-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .alignment-button-grid button:focus-visible {
@@ -665,6 +683,22 @@
   stroke-width: 2;
   filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.2));
   pointer-events: none;
+}
+
+.connector-label-drag-handle {
+  cursor: grab;
+}
+
+.connector-label-selection {
+  fill: #ffffff;
+  stroke: #ff6b35;
+  stroke-dasharray: 3 2;
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.16));
+}
+
+.native-canvas.is-label-dragging .connector-label-drag-handle {
+  cursor: grabbing;
 }
 
 .connector-port-label {
@@ -1156,7 +1190,17 @@
   background: #fff0ea;
 }
 
-.connector-inspector > button {
+.connector-inspector-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.connector-inspector-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   height: 38px;
   border: 1px solid rgba(255, 107, 53, 0.45);
   border-radius: 8px;
@@ -1166,8 +1210,15 @@
   font: 800 13px/1 var(--ui-font);
 }
 
-.connector-inspector > button:hover {
+.connector-inspector-actions button:hover:not(:disabled) {
   background: #ffe2d5;
+}
+
+.connector-inspector-actions button:disabled {
+  border-color: #d0d5dd;
+  color: #98a2b3;
+  background: #f2f4f7;
+  cursor: not-allowed;
 }
 
 .track-list {
