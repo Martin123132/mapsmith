@@ -58,8 +58,23 @@ const formatNumber = (value: number): string => {
   return Number.parseFloat(value.toFixed(3)).toString()
 }
 
+const sanitizeXmlText = (value: string): string =>
+  Array.from(value)
+    .filter((character) => {
+      const codePoint = character.codePointAt(0) ?? 0
+      return (
+        codePoint === 0x09 ||
+        codePoint === 0x0a ||
+        codePoint === 0x0d ||
+        (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
+        (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
+        (codePoint >= 0x10000 && codePoint <= 0x10ffff)
+      )
+    })
+    .join('')
+
 const escapeXml = (value: string): string =>
-  value
+  sanitizeXmlText(value)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
@@ -204,11 +219,17 @@ const renderConnector = (
 export const createSvgExport = (board: ExportBoard): string => {
   const bounds = getSvgExportBounds(board.nodes)
   const nodeMap = new Map(board.nodes.map((node) => [node.id, node]))
-  const connectors = board.connectors
+  const renderedConnectors = board.connectors
     .map((connector) => renderConnector(connector, nodeMap))
     .filter((connector): connector is string => Boolean(connector))
-    .join('')
+  const connectors = renderedConnectors.join('')
   const nodes = board.nodes.map(renderNode).join('')
+  const exportTitle = `Mapsmith export: ${sanitizeXmlText(board.name).trim() || 'Untitled board'}`
+  const exportDescription = `Diagram with ${board.nodes.length} node${
+    board.nodes.length === 1 ? '' : 's'
+  } and ${renderedConnectors.length} connector${
+    renderedConnectors.length === 1 ? '' : 's'
+  }. Created with Mapsmith.`
   const style = [
     '.diagram-node{font-family:Inter,Segoe UI,sans-serif}',
     '.node-label{fill:#111827;font-family:Inter,Segoe UI,sans-serif;font-weight:700;pointer-events:none}',
@@ -217,13 +238,15 @@ export const createSvgExport = (board: ExportBoard): string => {
     '.connector-label{font-size:12px;font-family:Inter,Segoe UI,sans-serif;font-weight:700;fill:#334155;stroke:#ffffff;stroke-width:3;paint-order:stroke;text-anchor:middle;dominant-baseline:middle}',
   ].join('')
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapsmith export: ${escapeXml(
-    board.name,
-  )}" width="${formatNumber(bounds.width)}" height="${formatNumber(
+  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mapsmith-export-title mapsmith-export-description" width="${formatNumber(bounds.width)}" height="${formatNumber(
     bounds.height,
   )}" viewBox="${formatNumber(bounds.x)} ${formatNumber(bounds.y)} ${formatNumber(
     bounds.width,
-  )} ${formatNumber(bounds.height)}"><defs><marker id="mapsmith-arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#26547c" /></marker><style>${style}</style></defs><rect class="export-background" x="${formatNumber(
+  )} ${formatNumber(bounds.height)}"><title id="mapsmith-export-title">${escapeXml(
+    exportTitle,
+  )}</title><desc id="mapsmith-export-description">${escapeXml(
+    exportDescription,
+  )}</desc><defs><marker id="mapsmith-arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#26547c" /></marker><style>${style}</style></defs><rect class="export-background" x="${formatNumber(
     bounds.x,
   )}" y="${formatNumber(bounds.y)}" width="${formatNumber(bounds.width)}" height="${formatNumber(
     bounds.height,

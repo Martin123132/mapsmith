@@ -30,6 +30,8 @@ app loads -> first meaningful editor screen renders -> primary visible controls 
    - click `+` and `-` and verify the zoom percentage pill updates,
    - click `100%` and confirm zoom returns to default.
 10. Open `open board` with a known sample containing duplicates/dangling references (or any malformed board), then confirm the `Import diagnostics` panel reports detected issues clearly.
+11. Shift-select at least three nodes and confirm horizontal and vertical distribution controls appear and preserve the outer nodes.
+12. Select a labeled connector, drag its label, confirm the offset fields update, then use `Reset label` and confirm it returns to the routed midpoint.
 
 ## Mobile Smoke
 
@@ -62,9 +64,11 @@ The latest rendered QA pass checked:
 - desktop app load at `http://127.0.0.1:5173/`,
 - nonblank native canvas with demo nodes/connectors,
 - no console errors or warnings,
+- three-node horizontal and vertical distribution with equal spacing,
+- direct connector-label dragging with `45` / `30` offset feedback and one-click reset to `0` / `0`,
 - fixed scroll containment for the left sidebar,
 - `Keys` shortcut panel interaction,
-- non-writing `?qa-downloads` save/SVG/PNG metadata capture,
+- non-writing `?qa-downloads` save/SVG/PNG metadata capture with non-zero payload sizes,
 - visible zoom controls on canvas (plus/minus and 100% reset),
 - mobile `390 x 760` collapsed layout with no horizontal overflow.
 - Import diagnostics visibility when opening a file that needs cleanup, confirming the panel remains readable.

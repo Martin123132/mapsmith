@@ -2,6 +2,11 @@ import type { Connector } from './boardFile.js'
 
 export type ConnectorLabelDirection = 'left' | 'right' | 'up' | 'down'
 
+type Point = {
+  x: number
+  y: number
+}
+
 const hasLabel = (connector: Connector): boolean =>
   connector.label !== undefined && Boolean(connector.label) && connector.showLabel !== false
 
@@ -36,4 +41,14 @@ export const resetConnectorLabelOffset = (connector: Connector): Connector => ({
   ...connector,
   labelOffsetX: 0,
   labelOffsetY: 0,
+})
+
+export const resolveConnectorLabelDragOffset = (
+  connector: Connector,
+  startPoint: Point,
+  currentPoint: Point,
+): Connector => ({
+  ...connector,
+  labelOffsetX: Math.round((connector.labelOffsetX ?? 0) + currentPoint.x - startPoint.x),
+  labelOffsetY: Math.round((connector.labelOffsetY ?? 0) + currentPoint.y - startPoint.y),
 })

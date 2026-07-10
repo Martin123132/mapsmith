@@ -1,6 +1,7 @@
 import type { DiagramNode } from './boardFile.js'
 
 export type AlignmentCommand = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
+export type DistributionCommand = 'horizontal' | 'vertical'
 
 type Bounds = {
   left: number
@@ -67,5 +68,50 @@ export const alignNodes = (
     }
 
     return { ...node, y: bounds.bottom - node.height }
+  })
+}
+
+export const distributeNodes = (
+  nodes: readonly DiagramNode[],
+  selectedNodeIds: readonly string[],
+  command: DistributionCommand,
+): DiagramNode[] => {
+  const selectedIdSet = new Set(selectedNodeIds)
+  const selectedNodes = nodes
+    .map((node, index) => ({ node, index }))
+    .filter(({ node }) => selectedIdSet.has(node.id))
+
+  if (selectedNodes.length < 3) {
+    return [...nodes]
+  }
+
+  const axis = command === 'horizontal' ? 'x' : 'y'
+  const size = command === 'horizontal' ? 'width' : 'height'
+  const ordered = [...selectedNodes].sort((a, b) => {
+    const positionDifference = a.node[axis] - b.node[axis]
+    return positionDifference === 0 ? a.index - b.index : positionDifference
+  })
+  const first = ordered[0].node
+  const last = ordered[ordered.length - 1].node
+  const span = last[axis] + last[size] - first[axis]
+  const occupied = ordered.reduce((total, { node }) => total + node[size], 0)
+  const gap = (span - occupied) / (ordered.length - 1)
+  const nextPositions = new Map<string, number>()
+  let cursor = first[axis]
+
+  for (const { node } of ordered) {
+    nextPositions.set(node.id, cursor)
+    cursor += node[size] + gap
+  }
+
+  return nodes.map((node) => {
+    const nextPosition = nextPositions.get(node.id)
+    if (nextPosition === undefined) {
+      return node
+    }
+
+    return command === 'horizontal'
+      ? { ...node, x: nextPosition }
+      : { ...node, y: nextPosition }
   })
 }

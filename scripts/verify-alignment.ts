@@ -1,5 +1,10 @@
 import { readFile } from 'node:fs/promises'
-import { alignNodes, type AlignmentCommand } from '../src/alignment.js'
+import {
+  alignNodes,
+  distributeNodes,
+  type AlignmentCommand,
+  type DistributionCommand,
+} from '../src/alignment.js'
 import type { DiagramNode } from '../src/boardFile.js'
 
 const nodes: DiagramNode[] = [
@@ -99,6 +104,56 @@ if (JSON.stringify(singleSelection) !== originalJson) {
   throw new Error('alignNodes should not move a single selected node')
 }
 
+const distributionNodes: DiagramNode[] = [
+  { ...nodes[0], id: 'first', x: 10, y: 30, width: 100, height: 40 },
+  { ...nodes[0], id: 'middle', x: 170, y: 160, width: 40, height: 30 },
+  { ...nodes[1], id: 'last', x: 300, y: 290, width: 80, height: 60 },
+  { ...nodes[2], id: 'observer' },
+]
+const distributionSelection = ['first', 'middle', 'last']
+const distributionOriginalJson = JSON.stringify(distributionNodes)
+const expectedDistributionPositions: Record<
+  DistributionCommand,
+  Array<{ id: string; x: number; y: number }>
+> = {
+  horizontal: [
+    { id: 'first', x: 10, y: 30 },
+    { id: 'middle', x: 185, y: 160 },
+    { id: 'last', x: 300, y: 290 },
+  ],
+  vertical: [
+    { id: 'first', x: 10, y: 30 },
+    { id: 'middle', x: 170, y: 165 },
+    { id: 'last', x: 300, y: 290 },
+  ],
+}
+
+for (const command of ['horizontal', 'vertical'] as DistributionCommand[]) {
+  const distributed = distributeNodes(distributionNodes, distributionSelection, command)
+  for (const expectedNode of expectedDistributionPositions[command]) {
+    const actual = distributed.find((node) => node.id === expectedNode.id)
+    if (!actual || actual.x !== expectedNode.x || actual.y !== expectedNode.y) {
+      throw new Error(
+        `Unexpected ${command} distribution for ${expectedNode.id}: ${JSON.stringify(actual)}`,
+      )
+    }
+  }
+
+  const observer = distributed.find((node) => node.id === 'observer')
+  if (!observer || observer.x !== 500 || observer.y !== 500) {
+    throw new Error(`${command} distribution moved an unselected node`)
+  }
+}
+
+if (JSON.stringify(distributionNodes) !== distributionOriginalJson) {
+  throw new Error('distributeNodes mutated input nodes')
+}
+
+const twoNodeDistribution = distributeNodes(distributionNodes, ['first', 'last'], 'horizontal')
+if (JSON.stringify(twoNodeDistribution) !== distributionOriginalJson) {
+  throw new Error('distributeNodes should not move fewer than three selected nodes')
+}
+
 const appText = await readFile('src/App.tsx', 'utf8')
 const requiredUiText = [
   'aria-label="Multi-select alignment"',
@@ -115,6 +170,11 @@ const requiredUiText = [
   "alignSelectedNodes('top')",
   "alignSelectedNodes('middle')",
   "alignSelectedNodes('bottom')",
+  'Distribute selection',
+  'distributionLabels.horizontal',
+  'distributionLabels.vertical',
+  "distributeSelectedNodes('horizontal')",
+  "distributeSelectedNodes('vertical')",
 ]
 
 for (const snippet of requiredUiText) {

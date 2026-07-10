@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AlignHorizontalDistributeCenter,
   AlignHorizontalJustifyCenter,
   AlignHorizontalJustifyEnd,
   AlignHorizontalJustifyStart,
+  AlignVerticalDistributeCenter,
   AlignVerticalJustifyCenter,
   AlignVerticalJustifyEnd,
   AlignVerticalJustifyStart,
@@ -49,7 +51,12 @@ import {
   parseBoardDraft,
   type BoardDraftRecord,
 } from './draftStorage'
-import { alignNodes, type AlignmentCommand } from './alignment'
+import {
+  alignNodes,
+  distributeNodes,
+  type AlignmentCommand,
+  type DistributionCommand,
+} from './alignment'
 import { createConnectorPath, getConnectorLabelPoint } from './connectorRouting.js'
 import { createSvgExport } from './svgExport'
 import {
@@ -62,6 +69,7 @@ import {
   isConnectorLabelVisible,
   nudgeConnectorLabelOffset,
   resetConnectorLabelOffset,
+  resolveConnectorLabelDragOffset,
   toggleConnectorLabelVisibility,
 } from './connectorLabelShortcuts'
 import {
@@ -113,6 +121,11 @@ const alignmentLabels: Record<AlignmentCommand, string> = {
   bottom: 'Align bottom',
 }
 
+const distributionLabels: Record<DistributionCommand, string> = {
+  horizontal: 'Distribute horizontally',
+  vertical: 'Distribute vertically',
+}
+
 type Tool = 'select' | 'pan' | ShapeKind | 'connector'
 
 type View = {
@@ -137,6 +150,12 @@ type DragState =
       handle: ResizeHandle
       startPoint: Point
       startNode: DiagramNode
+    }
+  | {
+      mode: 'connector-label'
+      id: string
+      startConnector: Connector
+      startPoint: Point
     }
   | {
       mode: 'pan'
@@ -2371,6 +2390,24 @@ function App() {
     [selectedNodeIds, selectedNodes.length, updateBoard],
   )
 
+  const distributeSelectedNodes = useCallback(
+    (command: DistributionCommand) => {
+      if (selectedNodes.length < 3) {
+        setStatus('Select at least three nodes to distribute')
+        return
+      }
+
+      updateBoard(
+        (current) => ({
+          ...current,
+          nodes: distributeNodes(current.nodes, selectedNodeIds, command),
+        }),
+        `${distributionLabels[command]} across ${selectedNodes.length} nodes`,
+      )
+    },
+    [selectedNodeIds, selectedNodes.length, updateBoard],
+  )
+
   const updateSelectedConnectorPort = useCallback(
     (side: 'fromPort' | 'toPort', port: PortName) => {
       if (!selectedConnector) {
@@ -2465,6 +2502,22 @@ function App() {
     },
     [selectedConnector, updateBoard],
   )
+
+  const resetSelectedConnectorLabel = useCallback(() => {
+    if (!selectedConnector) {
+      return
+    }
+
+    updateBoard(
+      (current) => ({
+        ...current,
+        connectors: current.connectors.map((connector) =>
+          connector.id === selectedConnector.id ? resetConnectorLabelOffset(connector) : connector,
+        ),
+      }),
+      'Connector label position reset',
+    )
+  }, [selectedConnector, updateBoard])
 
   const handleCanvasPointerDown = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -2667,6 +2720,27 @@ function App() {
     [selectableItems, reportSelection, setSelectionIds],
   )
 
+  const handleConnectorLabelPointerDown = useCallback(
+    (event: ReactPointerEvent<SVGGElement>, connector: Connector) => {
+      if (event.button !== 0) {
+        return
+      }
+
+      handleConnectorPointerDown(event, connector)
+      event.currentTarget.setPointerCapture(event.pointerId)
+      hasDraggedRef.current = false
+      dragStartBoardRef.current = boardSnapshot(boardRef.current)
+      setActiveDragState({
+        mode: 'connector-label',
+        id: connector.id,
+        startConnector: connector,
+        startPoint: screenToWorld(event.clientX, event.clientY),
+      })
+      setStatus('Moving connector label')
+    },
+    [handleConnectorPointerDown, screenToWorld, setActiveDragState],
+  )
+
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
       const activeDragState = dragStateRef.current
@@ -2697,6 +2771,32 @@ function App() {
           x: activeDragState.startView.x - dx,
           y: activeDragState.startView.y - dy,
         })
+        return
+      }
+
+      if (activeDragState.mode === 'connector-label') {
+        const point = screenToWorld(event.clientX, event.clientY)
+        const draggedConnector = resolveConnectorLabelDragOffset(
+          activeDragState.startConnector,
+          activeDragState.startPoint,
+          point,
+        )
+        hasDraggedRef.current = true
+        let nextBoard: Board | null = null
+        setBoard((current) => {
+          nextBoard = {
+            ...current,
+            connectors: current.connectors.map((connector) =>
+              connector.id === activeDragState.id ? draggedConnector : connector,
+            ),
+          }
+          return nextBoard
+        })
+        if (nextBoard) {
+          syncUnsavedState(nextBoard)
+        }
+        setLastChanged(nowLabel())
+        setStatus('Moving connector label')
         return
       }
 
@@ -2817,6 +2917,8 @@ function App() {
             }
                 : current,
       )
+    } else if (activeDragState?.mode === 'connector-label' && hasDraggedRef.current) {
+      recordBoardSnapshot('Moved connector label', dragStartBoardRef.current)
     } else if (activeDragState?.mode === 'pan' && hasDraggedRef.current) {
       setStatus('Board panned')
     }
@@ -3170,15 +3272,7 @@ function App() {
 
       if (selectedConnector && event.key === '0') {
         event.preventDefault()
-        updateBoard(
-          (current) => ({
-            ...current,
-            connectors: current.connectors.map((connector) =>
-              connector.id === selectedConnector.id ? resetConnectorLabelOffset(connector) : connector,
-            ),
-          }),
-          'Connector label offset reset',
-        )
+        resetSelectedConnectorLabel()
         return
       }
 
@@ -3258,6 +3352,7 @@ function App() {
       selectedId,
       selectedNodeIds,
       updateSelectedConnectorPort,
+      resetSelectedConnectorLabel,
       setZoomByStep,
       resetViewZoom,
       undo,
@@ -3589,6 +3684,30 @@ function App() {
                   <AlignVerticalJustifyEnd size={16} />
                 </button>
               </div>
+              <h4>Distribute selection</h4>
+              <div
+                className="alignment-button-grid distribution-button-grid"
+                aria-label="Distribution controls"
+              >
+                <button
+                  aria-label={distributionLabels.horizontal}
+                  disabled={selectedNodes.length < 3}
+                  title={distributionLabels.horizontal}
+                  type="button"
+                  onClick={() => distributeSelectedNodes('horizontal')}
+                >
+                  <AlignHorizontalDistributeCenter size={16} />
+                </button>
+                <button
+                  aria-label={distributionLabels.vertical}
+                  disabled={selectedNodes.length < 3}
+                  title={distributionLabels.vertical}
+                  type="button"
+                  onClick={() => distributeSelectedNodes('vertical')}
+                >
+                  <AlignVerticalDistributeCenter size={16} />
+                </button>
+              </div>
             </section>
           ) : null}
 
@@ -3701,9 +3820,23 @@ function App() {
                   </div>
                 </div>
               </dl>
-              <button type="button" onClick={() => removeConnector(selectedConnector.id)}>
-                Delete connector
-              </button>
+              <div className="connector-inspector-actions">
+                <button
+                  disabled={
+                    (selectedConnector.labelOffsetX ?? 0) === 0 &&
+                    (selectedConnector.labelOffsetY ?? 0) === 0
+                  }
+                  title="Reset connector label position"
+                  type="button"
+                  onClick={resetSelectedConnectorLabel}
+                >
+                  <RefreshCcw size={14} />
+                  Reset label
+                </button>
+                <button type="button" onClick={() => removeConnector(selectedConnector.id)}>
+                  Delete connector
+                </button>
+              </div>
             </div>
           ) : null}
 
@@ -3750,7 +3883,9 @@ function App() {
             id="mapsmith-canvas"
             ref={canvasRef}
             aria-label="Native Mapsmith drawing board"
-            className={`native-canvas ${dragState?.mode === 'pan' || tool === 'pan' ? 'is-panning' : ''}`}
+            className={`native-canvas ${dragState?.mode === 'pan' || tool === 'pan' ? 'is-panning' : ''} ${
+              dragState?.mode === 'connector-label' ? 'is-label-dragging' : ''
+            }`}
             role="img"
             tabIndex={0}
             viewBox={`${view.x} ${view.y} ${visibleWidth} ${visibleHeight}`}
@@ -3758,6 +3893,7 @@ function App() {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerUp}
+            onPointerCancel={handlePointerUp}
             onWheel={handleWheel}
           >
             <defs>
@@ -3806,6 +3942,12 @@ function App() {
                 )
                 const connectorPath = createConnectorPath(start, end, fromPort, toPort)
                 const labelPoint = getConnectorLabelPoint(start, end, fromPort, toPort)
+                const labelX = labelPoint.x + (connector.labelOffsetX ?? 0)
+                const labelY = labelPoint.y + (connector.labelOffsetY ?? 0)
+                const labelSelectionWidth = Math.max(
+                  36,
+                  Math.min(200, (connector.label?.length ?? 0) * 7 + 16),
+                )
                 return (
                   <g
                     key={connector.id}
@@ -3843,14 +3985,35 @@ function App() {
                       strokeWidth="3"
                     />
                     {connector.label && connector.showLabel !== false ? (
-                      <text
-                        className="connector-label"
-                        x={labelPoint.x + (connector.labelOffsetX ?? 0)}
-                        y={labelPoint.y + (connector.labelOffsetY ?? 0)}
-                        textAnchor="middle"
+                      <g
+                        aria-label={`Move connector label ${connector.label}`}
+                        className="connector-label-drag-handle"
+                        data-connector-label={connector.id}
+                        role="button"
+                        tabIndex={-1}
+                        onPointerDown={(event) =>
+                          handleConnectorLabelPointerDown(event, connector)
+                        }
                       >
-                        {connector.label}
-                      </text>
+                        {isSelectedConnector ? (
+                          <rect
+                            className="connector-label-selection"
+                            height="24"
+                            rx="5"
+                            width={labelSelectionWidth}
+                            x={labelX - labelSelectionWidth / 2}
+                            y={labelY - 12}
+                          />
+                        ) : null}
+                        <text
+                          className="connector-label"
+                          x={labelX}
+                          y={labelY}
+                          textAnchor="middle"
+                        >
+                          {connector.label}
+                        </text>
+                      </g>
                     ) : null}
                     {isSelectedConnector ? (
                       <>

@@ -15,12 +15,15 @@ The project is source-available for personal and non-commercial use; commercial 
 - Maintain green CI for lint and production builds.
 - Maintain in-app starter templates (blank, flowchart, system, process, SaaS replacement, release review).
 - Keep snap-to-grid movement and resizing predictable without changing saved board files.
-- Add local browser auto-save and explicit draft recovery controls.
+- Maintain multi-select alignment and distribution with deterministic geometry checks.
+- Keep direct connector-label dragging, keyboard nudging, and reset controls consistent.
+- Maintain local browser auto-save and explicit draft recovery controls.
+- Keep SVG exports accessible with sanitized title and description metadata.
 
 ## Next
 
-- Connector polish: clearer routing and attachment feedback.
-- Export polish: improve PNG/SVG naming and expand fixture coverage.
+- Connector polish: improve routing around dense and overlapping boards.
+- Export polish: expand extreme-bounds, empty-board, and PNG parity coverage.
 - Test coverage: more import/export edge cases, keyboard controls, and connector port behavior.
 - Templates and docs: more demo-safe example diagrams, short usage clips, contributor setup, and architecture notes.
 
