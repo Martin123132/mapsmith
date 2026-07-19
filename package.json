@@ -1,17 +1,28 @@
 {
   "name": "mapsmith",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Local-first source-available SVG diagram editor.",
+  "author": "TWO HANDS NETWORK LTD",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
+  "main": "desktop/main.mjs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Martin123132/mapsmith.git"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "desktop:dev": "node scripts/desktop-runner.mjs dev",
+    "desktop:start": "npm run build && node scripts/desktop-runner.mjs start",
+    "desktop:smoke": "npm run build && node scripts/desktop-runner.mjs smoke",
+    "desktop:pack": "npm run build && node scripts/desktop-runner.mjs pack",
+    "desktop:dist": "npm run build && node scripts/desktop-runner.mjs dist",
     "lint": "eslint .",
     "verify:release-evidence": "node scripts/verify-release-evidence-summary.mjs",
     "release:dry-run:evidence": "node scripts/generate-release-dry-run-evidence.mjs",
-    "check": "npm run lint && npm run build && npm run verify:svg && npm run verify:export-names && npm run verify:board && npm run verify:drag-selection && npm run verify:drag-movement && npm run verify:alignment && npm run verify:examples && npm run verify:import-smoke && npm run verify:draft-recovery && npm run verify:shortcuts && npm run verify:snap-grid && npm run verify:connector-routing && npm run verify:viewport-fit && npm run verify:public && npm run verify:release-evidence",
+    "check": "npm run lint && npm run build && npm run verify:svg && npm run verify:export-names && npm run verify:board && npm run verify:drag-selection && npm run verify:drag-movement && npm run verify:alignment && npm run verify:examples && npm run verify:import-smoke && npm run verify:draft-recovery && npm run verify:shortcuts && npm run verify:snap-grid && npm run verify:connector-routing && npm run verify:viewport-fit && npm run verify:desktop && npm run verify:public && npm run verify:release-evidence",
     "audit": "npm audit --audit-level=moderate",
     "verify:export-names": "tsc --ignoreConfig --types node --target ES2023 --module NodeNext --moduleResolution NodeNext --outDir node_modules/.tmp/export-name-check --rootDir . scripts/verify-export-names.ts src/exportNaming.ts && node node_modules/.tmp/export-name-check/scripts/verify-export-names.js",
     "verify:board": "tsc --ignoreConfig --target ES2023 --module NodeNext --moduleResolution NodeNext --outDir node_modules/.tmp/board-roundtrip-check --rootDir . scripts/verify-board-roundtrip.ts src/boardFile.ts && node node_modules/.tmp/board-roundtrip-check/scripts/verify-board-roundtrip.js",
@@ -22,6 +33,7 @@
     "verify:drag-movement": "tsc --ignoreConfig --types node --target ES2023 --module NodeNext --moduleResolution NodeNext --outDir node_modules/.tmp/drag-movement-check --rootDir . scripts/verify-drag-movement.ts src/dragMovement.ts src/snapGrid.ts && node node_modules/.tmp/drag-movement-check/scripts/verify-drag-movement.js",
     "verify:alignment": "tsc --ignoreConfig --types node --target ES2023 --module NodeNext --moduleResolution NodeNext --outDir node_modules/.tmp/alignment-check --rootDir . scripts/verify-alignment.ts src/alignment.ts src/boardFile.ts && node node_modules/.tmp/alignment-check/scripts/verify-alignment.js",
     "verify:import-smoke": "tsc --ignoreConfig --types node --target ES2023 --module NodeNext --moduleResolution NodeNext --outDir node_modules/.tmp/import-smoke-check --rootDir . scripts/verify-import-smoke.ts src/boardFile.ts && node node_modules/.tmp/import-smoke-check/scripts/verify-import-smoke.js",
+    "verify:desktop": "node scripts/verify-desktop.mjs",
     "verify:public": "node scripts/verify-public-readiness.mjs",
     "verify:connector-routing": "tsc --ignoreConfig --types node --target ES2023 --module NodeNext --moduleResolution NodeNext --outDir node_modules/.tmp/connector-routing-check --rootDir . scripts/verify-connector-routing.ts src/connectorPorts.ts src/connectorRouting.ts src/boardFile.ts && node node_modules/.tmp/connector-routing-check/scripts/verify-connector-routing.js",
     "verify:shortcuts": "tsc --ignoreConfig --types node --target ES2023 --module NodeNext --moduleResolution NodeNext --outDir node_modules/.tmp/shortcut-proof-check --rootDir . scripts/verify-shortcuts.ts src/boardFile.ts src/connectorLabelShortcuts.ts src/svgExport.ts && node node_modules/.tmp/shortcut-proof-check/scripts/verify-shortcuts.js",
@@ -29,23 +41,68 @@
     "verify:svg": "tsc --ignoreConfig --target ES2023 --module NodeNext --moduleResolution NodeNext --outDir node_modules/.tmp/svg-export-check --rootDir . scripts/verify-svg-export.ts src/svgExport.ts && node node_modules/.tmp/svg-export-check/scripts/verify-svg-export.js",
     "preview": "vite preview"
   },
-  "dependencies": {
-    "lucide-react": "^1.21.0",
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.12.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "electron": "^43.1.1",
+    "electron-builder": "^26.15.3",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
+    "lucide-react": "^1.21.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
     "vite": "^8.0.12"
+  },
+  "build": {
+    "appId": "uk.co.twohandsnetwork.mapsmith",
+    "productName": "Mapsmith",
+    "asar": true,
+    "npmRebuild": false,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.svg",
+      "artifactName": "Mapsmith-Setup-${version}-${arch}.${ext}",
+      "executableName": "Mapsmith"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mapsmith"
+    }
   }
 }

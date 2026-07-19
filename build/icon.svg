@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Mapsmith</title>
+  <desc id="desc">A diagram route shaped like an M with connected map points.</desc>
+  <rect width="1024" height="1024" rx="184" fill="#111827"/>
+  <path d="M244 744V330L512 590 780 330V744" fill="none" stroke="#F8FAFC" stroke-linecap="round" stroke-linejoin="round" stroke-width="92"/>
+  <path d="M244 330L512 590 780 330" fill="none" stroke="#22C55E" stroke-linecap="round" stroke-linejoin="round" stroke-width="28"/>
+  <circle cx="244" cy="330" r="54" fill="#F8FAFC" stroke="#22C55E" stroke-width="24"/>
+  <circle cx="512" cy="590" r="54" fill="#F8FAFC" stroke="#F59E0B" stroke-width="24"/>
+  <circle cx="780" cy="330" r="54" fill="#F8FAFC" stroke="#22C55E" stroke-width="24"/>
+  <circle cx="244" cy="744" r="42" fill="#22C55E"/>
+  <circle cx="780" cy="744" r="42" fill="#F59E0B"/>
+</svg>
