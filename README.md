@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Martin123132/mapsmith/actions/workflows/ci.yml/badge.svg)](https://github.com/Martin123132/mapsmith/actions/workflows/ci.yml)
 
-Mapsmith is a local-first, source-available diagram editor for fast visual maps, whiteboards, and flow sketches. It runs in the browser, keeps boards in local files, and exports native SVG-based work without a subscription gate.
+Mapsmith is a local-first, source-available diagram editor for fast visual maps, whiteboards, and flow sketches. It runs in the browser or as a Windows desktop application, keeps boards in local files, and exports native SVG-based work without a subscription gate.
 
 ![Mapsmith editor showing a native SVG board with shapes and connectors](docs/screenshots/mapsmith-editor.png)
 
@@ -24,6 +24,7 @@ Mapsmith currently includes:
 - Named connector ports for north, east, south, and west attachment points
 - Shortcut help overlay for selection, nudge, resize, ports, save, open, and export
 - Local `.mapsmith` save/open flow with legacy `.canvasforge` import support
+- Secure Electron desktop shell with native Windows open/save/export dialogs
 - Import diagnostics now surface cleanup for malformed imports (for example duplicate ids and dangling connectors)
 - Deterministic board JSON round-trip verification
 - Deterministic snap-grid proof for editor alignment behavior
@@ -89,6 +90,19 @@ For a production-like local smoke after `npm run build`:
 ```bash
 npm run preview -- --host 127.0.0.1
 ```
+
+### Windows Desktop
+
+The desktop shell packages the same editor as an assisted NSIS installer. It uses a sandboxed renderer, a narrow preload bridge, native file dialogs, and no remote content or telemetry. Prebuilt installers are not published yet.
+
+```bash
+npm run desktop:dev
+npm run desktop:smoke
+npm run desktop:pack
+npm run desktop:dist
+```
+
+On Windows systems with a `D:` drive, the desktop runner keeps Electron caches, temporary files, and QA user data under `D:\codex-cache` and `D:\codex-temp\mapsmith-desktop`. Installer output is written to the ignored `release/` directory inside the project. See [docs/DESKTOP_PACKAGING.md](docs/DESKTOP_PACKAGING.md) for the packaging and future app-store contract.
 
 Rendered browser QA guidance lives in [docs/RENDERED_QA.md](docs/RENDERED_QA.md). Contributor architecture notes live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

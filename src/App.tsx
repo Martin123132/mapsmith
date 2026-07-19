@@ -83,6 +83,11 @@ import { resolveDraggedNodePositions } from './dragMovement'
 import { resolveNodeDragSelection } from './dragSelection'
 import { fitViewportToBounds } from './viewport'
 import {
+  openBoardInDesktop,
+  saveBlobInDesktop,
+  type DesktopFileKind,
+} from './desktopBridge'
+import {
   SNAP_SIZE,
   getMinNodeSize,
   snapNodeFrame,
@@ -1351,11 +1356,6 @@ const recordDownloadForQa = (blob: Blob, filename: string) => {
 }
 
 const downloadBlob = (blob: Blob, filename: string) => {
-  if (shouldCaptureDownloadForQa()) {
-    recordDownloadForQa(blob, filename)
-    return
-  }
-
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
@@ -1364,6 +1364,21 @@ const downloadBlob = (blob: Blob, filename: string) => {
   anchor.click()
   anchor.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+
+const persistBlob = async (blob: Blob, filename: string, kind: DesktopFileKind) => {
+  if (shouldCaptureDownloadForQa()) {
+    recordDownloadForQa(blob, filename)
+    return { fileName: filename, mode: 'browser' as const, status: 'saved' as const }
+  }
+
+  const desktopResult = await saveBlobInDesktop(blob, filename, kind)
+  if (desktopResult) {
+    return { ...desktopResult, mode: 'desktop' as const }
+  }
+
+  downloadBlob(blob, filename)
+  return { fileName: filename, mode: 'browser' as const, status: 'saved' as const }
 }
 
 const createNode = (kind: ShapeKind, point: { x: number; y: number }): DiagramNode => {
@@ -2926,48 +2941,42 @@ function App() {
     setActiveDragState(null)
   }, [recordBoardSnapshot, setActiveDragState, snapToGrid])
 
-  const saveBoard = useCallback(() => {
+  const saveBoard = useCallback(async () => {
     const seed = buildExportTimeStem()
     const sequence = nextExportSequence(exportSequenceStateRef.current, buildExportSequenceKey(board.name, seed))
     const nextNames = buildExportNames(board.name, seed, sequence)
     const normalized = normalizeBoard(board)
     const boardBlob = new Blob([serializeBoardFile(normalized)], { type: 'application/json' })
 
-    downloadBlob(
-      boardBlob,
-      nextNames.mapsmith,
-    )
-    recordDownload({
-      action: 'Board',
-      filename: nextNames.mapsmith,
-      size: boardBlob.size,
-      type: 'application/json',
-    })
-    setSavedBoardCheckpoint(normalized)
-    setStatus(
-      sequence > 1
-        ? `Board file prepared: ${nextNames.mapsmith} (collision-safe sequence ${sequence})`
-        : `Board file prepared: ${nextNames.mapsmith}`,
-    )
+    try {
+      const result = await persistBlob(boardBlob, nextNames.mapsmith, 'board')
+      if (result.status === 'cancelled') {
+        setStatus('Board save cancelled')
+        return
+      }
+
+      const savedFileName = result.fileName ?? nextNames.mapsmith
+      recordDownload({
+        action: 'Board',
+        filename: savedFileName,
+        size: boardBlob.size,
+        type: 'application/json',
+      })
+      setSavedBoardCheckpoint(normalized)
+      const action = result.mode === 'desktop' ? 'saved' : 'prepared'
+      setStatus(
+        sequence > 1
+          ? `Board file ${action}: ${savedFileName} (collision-safe sequence ${sequence})`
+          : `Board file ${action}: ${savedFileName}`,
+      )
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Board save failed'
+      setStatus(`Could not save board: ${message}`)
+    }
   }, [board, recordDownload, setSavedBoardCheckpoint])
 
-  const openBoard = useCallback(() => {
-    if (!confirmBoardReplace('open a new board')) {
-      return
-    }
-
-    fileInputRef.current?.click()
-  }, [confirmBoardReplace])
-
-  const handleFileSelected = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) {
-      return
-    }
-
+  const importBoardText = useCallback((text: string) => {
     try {
-      const text = await file.text()
       const parsedBoard = parseBoardFileText(text)
       const { board: sanitizedBoard, warnings } = sanitizeBoardForImport(parsedBoard)
       const nextBoard = normalizeBoard(sanitizedBoard)
@@ -2988,6 +2997,41 @@ function App() {
       setStatus(`Could not load board: ${message}`)
     }
   }, [setSavedBoardCheckpoint, syncSelectionWithBoard, updateBoard])
+
+  const openBoard = useCallback(async () => {
+    if (!confirmBoardReplace('open a new board')) {
+      return
+    }
+
+    try {
+      const desktopResult = await openBoardInDesktop()
+      if (desktopResult === undefined) {
+        fileInputRef.current?.click()
+      } else if (desktopResult === null) {
+        setStatus('Board open cancelled')
+      } else {
+        importBoardText(desktopResult.text)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not open board'
+      setStatus(`Could not open board: ${message}`)
+    }
+  }, [confirmBoardReplace, importBoardText])
+
+  const handleFileSelected = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) {
+      return
+    }
+
+    try {
+      importBoardText(await file.text())
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not read board file'
+      setStatus(`Could not open board: ${message}`)
+    }
+  }, [importBoardText])
 
   const resetBoard = useCallback(() => {
     createBlankBoard('demo')
@@ -3037,21 +3081,33 @@ function App() {
       return
     }
 
-    downloadBlob(blob, nextNames.png)
-    recordDownload({
-      action: 'PNG',
-      filename: nextNames.png,
-      size: blob.size,
-      type: 'image/png',
-    })
-    setStatus(
-      sequence > 1
-        ? `PNG export prepared: ${nextNames.png} (collision-safe sequence ${sequence})`
-        : `PNG export prepared: ${nextNames.png}`,
-    )
+    try {
+      const result = await persistBlob(blob, nextNames.png, 'png')
+      if (result.status === 'cancelled') {
+        setStatus('PNG export cancelled')
+        return
+      }
+
+      const savedFileName = result.fileName ?? nextNames.png
+      recordDownload({
+        action: 'PNG',
+        filename: savedFileName,
+        size: blob.size,
+        type: 'image/png',
+      })
+      const action = result.mode === 'desktop' ? 'saved' : 'prepared'
+      setStatus(
+        sequence > 1
+          ? `PNG export ${action}: ${savedFileName} (collision-safe sequence ${sequence})`
+          : `PNG export ${action}: ${savedFileName}`,
+      )
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'PNG export failed'
+      setStatus(`Could not export PNG: ${message}`)
+    }
   }, [board, recordDownload])
 
-  const exportSvg = useCallback(() => {
+  const exportSvg = useCallback(async () => {
     const seed = buildExportTimeStem()
     const sequence = nextExportSequence(exportSequenceStateRef.current, buildExportSequenceKey(board.name, seed))
     const nextNames = buildExportNames(board.name, seed, sequence)
@@ -3063,21 +3119,30 @@ function App() {
 
     const svgPayload = new Blob([createSvgExport(board)], { type: 'image/svg+xml;charset=utf-8' })
 
-    downloadBlob(
-      svgPayload,
-      nextNames.svg,
-    )
-    recordDownload({
-      action: 'SVG',
-      filename: nextNames.svg,
-      size: svgPayload.size,
-      type: 'image/svg+xml;charset=utf-8',
-    })
-    setStatus(
-      sequence > 1
-        ? `SVG export prepared: ${nextNames.svg} (collision-safe sequence ${sequence})`
-        : `SVG export prepared: ${nextNames.svg}`,
-    )
+    try {
+      const result = await persistBlob(svgPayload, nextNames.svg, 'svg')
+      if (result.status === 'cancelled') {
+        setStatus('SVG export cancelled')
+        return
+      }
+
+      const savedFileName = result.fileName ?? nextNames.svg
+      recordDownload({
+        action: 'SVG',
+        filename: savedFileName,
+        size: svgPayload.size,
+        type: 'image/svg+xml;charset=utf-8',
+      })
+      const action = result.mode === 'desktop' ? 'saved' : 'prepared'
+      setStatus(
+        sequence > 1
+          ? `SVG export ${action}: ${savedFileName} (collision-safe sequence ${sequence})`
+          : `SVG export ${action}: ${savedFileName}`,
+      )
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'SVG export failed'
+      setStatus(`Could not export SVG: ${message}`)
+    }
   }, [board, recordDownload])
 
   const handleCanvasKeyDown = useCallback(

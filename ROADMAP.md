@@ -19,6 +19,7 @@ The project is source-available for personal and non-commercial use; commercial 
 - Keep direct connector-label dragging, keyboard nudging, and reset controls consistent.
 - Maintain local browser auto-save and explicit draft recovery controls.
 - Keep SVG exports accessible with sanitized title and description metadata.
+- Maintain the secure Windows desktop shell, native file dialogs, and deterministic desktop smoke test.
 
 ## Next
 
@@ -26,6 +27,7 @@ The project is source-available for personal and non-commercial use; commercial 
 - Export polish: expand extreme-bounds, empty-board, and PNG parity coverage.
 - Test coverage: more import/export edge cases, keyboard controls, and connector port behavior.
 - Templates and docs: more demo-safe example diagrams, short usage clips, contributor setup, and architecture notes.
+- Desktop distribution: add code signing and an app-store manifest after the private store contract is defined.
 
 ## Later
 
