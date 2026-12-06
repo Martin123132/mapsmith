@@ -67,3 +67,22 @@ jobs:
 
       - name: Build installer without publishing
         run: npm run desktop:dist
+
+      - name: Verify fresh per-user installer and launch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-ChildItem -LiteralPath release -Filter 'Mapsmith-Setup-*-x64.exe' | Select-Object -First 1
+          if (!$setup) { throw 'Installer was not built' }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Mapsmith\Mapsmith.exe'
+          if (Test-Path -LiteralPath $app) { throw 'Expected a fresh install' }
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S','/currentuser' -WindowStyle Hidden -PassThru
+          if (!$process.WaitForExit(180000) -or $process.ExitCode -ne 0) { throw 'Per-user installer failed' }
+          if (!(Test-Path -LiteralPath $app)) { throw 'Installed executable is missing' }
+          $archive = Join-Path (Split-Path -Parent $app) 'resources\app.asar'
+          $expected = (Get-FileHash -LiteralPath 'release\win-unpacked\resources\app.asar').Hash
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne $expected) { throw 'Installed payload does not match the build' }
+          $env:MAPSMITH_DATA_DIR = Join-Path $env:RUNNER_TEMP 'mapsmith-installed-profile'
+          $env:MAPSMITH_SMOKE_TEST = '1'
+          $process = Start-Process -FilePath $app -WindowStyle Hidden -PassThru
+          if (!$process.WaitForExit(120000) -or $process.ExitCode -ne 0) { throw 'Installed desktop application did not pass its renderer smoke test' }
