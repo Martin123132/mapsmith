@@ -42,3 +42,28 @@ jobs:
         with:
           name: release-dry-run-evidence
           path: docs/RELEASE_DRY_RUN_EVIDENCE.generated.md
+
+  windows-desktop:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check on Windows
+        run: npm run check
+
+      - name: Smoke-test desktop application
+        run: npm run desktop:smoke
+
+      - name: Build installer without publishing
+        run: npm run desktop:dist
