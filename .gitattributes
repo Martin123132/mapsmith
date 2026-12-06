@@ -1,0 +1,2 @@
+# Board fixtures are compared to the canonical emitted JSON bytes.
+*.mapsmith text eol=lf
